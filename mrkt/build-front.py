@@ -124,6 +124,28 @@ async function loadPreciosHoy(){
 function logout(){"""
     s = rep(s, "function logout(){", pgnc_js)
 
+    # 8) La app funciona igual en la raíz que en una subcarpeta (/roadlog/):
+    #    BASE = '/' o '/roadlog/' y todas las rutas propias pasan por BASE.
+    s = rep(s,
+            "let token=localStorage.getItem('roadlog_token');\n",
+            "let token=localStorage.getItem('roadlog_token');\n// Ruta base de la app: '/' en la raíz del dominio o '/roadlog/' en subcarpeta.\nconst BASE=location.pathname.replace(/[^/]*$/,'');\n")
+    for a, b in [
+        ('href="/favicon.png"', 'href="favicon.png"'),
+        ('href="/manifest.webmanifest"', 'href="manifest.webmanifest"'),
+        ('href="/apple-touch-icon.png"', 'href="apple-touch-icon.png"'),
+        ('src="/icon-192.png"', 'src="icon-192.png"'),
+    ]:
+        if a not in s:
+            raise SystemExit(f"no encontrado: {a}")
+        s = s.replace(a, b)
+    s = rep(s, "fetch('/api", "fetch(BASE+'api", 7)
+    s = rep(s, "fetch(`/api/", "fetch(BASE+`api/", 2)
+    s = rep(s, "fetch('/lang/'+code+'.json'", "fetch(BASE+'lang/'+code+'.json'", 1)
+    s = rep(s,
+            "history.pushState({page:state.page,vehicleId:state.vehicleId},'','/')",
+            "history.pushState({page:state.page,vehicleId:state.vehicleId},'',BASE)", 1)
+    s = rep(s, "navigator.serviceWorker.register('/sw.js')", "navigator.serviceWorker.register(BASE+'sw.js')", 1)
+
     open(DST, "w", encoding="utf-8").write(s)
     print(f"escrito {DST} ({len(s)} bytes)")
 

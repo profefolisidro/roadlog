@@ -1,7 +1,9 @@
-// Roadlog service worker: makes the app installable and opens the last loaded shell when offline.
-// API calls (/api/...) always go to the network and are never cached.
-const CACHE = 'roadlog-shell-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.png'];
+// Roadlog service worker: hace la app instalable y abre la última versión cargada sin conexión.
+// Las llamadas a la API (api/...) van siempre a la red y nunca se cachean.
+// Funciona igual si la app está en la raíz del dominio o en una subcarpeta (/roadlog/).
+const CACHE = 'roadlog-shell-v2';
+const SCOPE = new URL('./', self.location).pathname;   // '/' o '/roadlog/'
+const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -10,11 +12,13 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (!u.pathname.startsWith(SCOPE) || u.pathname.startsWith(SCOPE + 'api/')) return;
   if (e.request.mode === 'navigate') {
-    // network first, so a new version shows up right away; cached shell only when offline
-    e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('/', copy)); return r; }).catch(() => caches.match('/')));
+    // red primero, para que una versión nueva aparezca en seguida; la copia cacheada solo sin conexión
+    e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return r; }).catch(() => caches.match('./')));
     return;
   }
-  if (SHELL.includes(u.pathname)) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+  const rel = u.pathname.slice(SCOPE.length);
+  if (SHELL.includes(rel)) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });

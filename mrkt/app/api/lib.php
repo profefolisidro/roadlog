@@ -26,8 +26,13 @@ function data_dir(): string
     if ($d !== false && $d !== '') {
         return rtrim($d, '/');
     }
-    // app/api/lib.php -> app/api -> app(www) -> home de la cuenta
-    return dirname(__DIR__, 2) . '/roadlog-datos';
+    // Producción: app en ~/www/roadlog (api -> roadlog -> www -> home de la cuenta).
+    // Desarrollo local: app en mrkt/app (api -> app -> mrkt).
+    $appRoot = dirname(__DIR__, 2);
+    if (str_ends_with($appRoot, '/www/roadlog')) {
+        return dirname($appRoot, 2) . '/roadlog-datos';
+    }
+    return dirname($appRoot) . '/roadlog-datos';
 }
 
 /** Snapshot de preciosGNC (datos/precios.json). En producción:
@@ -39,9 +44,8 @@ function precios_json_path(): ?string
     if ($env !== false && $env !== '') {
         $cands[] = $env;
     }
-    $cands[] = dirname(__DIR__, 1) . '/preciosgnc/datos/precios.json';             // ~/www/preciosgnc/... (mrkt)
-    $cands[] = dirname(__DIR__, 2) . '/www/preciosgnc/datos/precios.json';         // ídem visto desde el home
-    $cands[] = dirname(__DIR__, 3) . '/preciosgnc/datos/precios.json';             // dev local: mrkt/preciosgnc/...
+    $cands[] = dirname(__DIR__, 2) . '/preciosgnc/datos/precios.json';             // mrkt: ~/www/roadlog/api -> ~/www/preciosgnc/...
+    $cands[] = dirname(__DIR__, 3) . '/preciosgnc/datos/precios.json';             // dev local: mrkt/app/api -> mrkt/preciosgnc/...
     foreach ($cands as $c) {
         if (is_file($c)) {
             return $c;

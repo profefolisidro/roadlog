@@ -4,7 +4,7 @@ Fork de [stomko11/roadlog](https://github.com/stomko11/roadlog) adaptado para el
 hosting de alwaysdata de la cuenta `mrkt`, donde solo hay Apache + PHP (sin panel
 para sitios Go/programa). El backend Go original se mantiene intacto en
 `backend/`; esta carpeta contiene un **puerto PHP + SQLite** de su API y el
-frontend adaptado, desplegado en la raíz de <https://mrkt.alwaysdata.net/> junto
+frontend adaptado, desplegado en <https://mrkt.alwaysdata.net/roadlog/> junto
 al panel de carburantes <https://mrkt.alwaysdata.net/preciosgnc/>.
 
 ## Qué hay aquí
@@ -17,7 +17,7 @@ al panel de carburantes <https://mrkt.alwaysdata.net/preciosgnc/>.
 | `app/api/handlers.php` | Auth, ajustes, usuarios, vehículos, repostajes, gastos, estaciones, historial, dashboard, `preciosgnc` |
 | `app/api/handlers2.php` | Recordatorios, vencimientos, adjuntos, notificaciones, auditoría, backup/restore, CSV, importación, stubs EVCC/passkeys |
 | `app/lang/es.json` | Traducción al español (572 claves; claves plurales `{one, other}`) |
-| `app/.htaccess` | Reescribe `/api/*` a `api/index.php` y sirve la SPA |
+| `app/.htaccess` | (en `/roadlog/.htaccess`) reescribe `api/*` a `api/index.php` y sirve la SPA |
 | `app/router.php` | Router para desarrollo local con `php -S` |
 | `build-front.py` | Aplica los cambios de la versión mrkt al `index.html` upstream |
 | `deploy.sh` | rsync a `mrkt:www/` + directorio de datos |
@@ -62,9 +62,14 @@ al panel de carburantes <https://mrkt.alwaysdata.net/preciosgnc/>.
 ./mrkt/deploy.sh        # rsync app/ -> mrkt:www/ (sin tocar preciosgnc/) y crea ~/roadlog-datos
 ```
 
-- La app se sirve en la **raíz** del dominio (`~/www/index.html`), porque el
-  frontend usa rutas absolutas (`/api`, `/lang`, iconos).
-- `~/www/index.html.antes-roadlog-20261218` es la portada anterior de alwaysdata.
+- La app se sirve en **`~/www/roadlog/`** (`https://mrkt.alwaysdata.net/roadlog/`);
+  la raíz `~/www/` conserva la portada de alwaysdata y `~/www/preciosgnc/` el
+  panel de precios.
+- **Subcarpeta**: el frontend define `const BASE = location.pathname.replace(/[^/]*$/,'')`
+  (`/` o `/roadlog/`) y todas sus rutas propias pasan por `BASE` (`api`, `lang`,
+  iconos, service worker, manifest relativo); el PHP quita el prefijo deducido de
+  `SCRIPT_NAME` antes de enrutar y `data_dir()` reconoce `~/www/roadlog` para
+  seguir guardando en `~/roadlog-datos` (fuera de la web).
 - Para forzar datos limpios: `ssh mrkt 'rm -f ~/roadlog-datos/roadlog.db*'`.
 
 ## Desarrollo local

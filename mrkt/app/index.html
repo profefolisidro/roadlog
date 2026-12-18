@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<link rel="icon" type="image/png" href="/favicon.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -375,6 +375,8 @@ body.vm-desktop .widget.w3{grid-column:span 3}body.vm-desktop .widget.w4{grid-co
 <div class="container" id="app"></div>
 <script>
 let token=localStorage.getItem('roadlog_token');
+// Ruta base de la app: '/' en la raíz del dominio o '/roadlog/' en subcarpeta.
+const BASE=location.pathname.replace(/[^/]*$/,'');
 // --- i18n: keys are the English texts; lang/<code>.json maps them to translations (English is built in).
 let LANG='en', DICT={};
 const LANGS=['es','en','de','sk','cs','pl'];
@@ -394,7 +396,7 @@ function pickLang(){const l=localStorage.getItem('roadlog_lang')||'';if(LANGS.in
 let _monShort=null;
 async function loadLang(code){
   let dict={};
-  if(code!=='en'){try{const r=await fetch('/lang/'+code+'.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);dict=await r.json()||{};}catch(e){code='en';dict={};}}
+  if(code!=='en'){try{const r=await fetch(BASE+'lang/'+code+'.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);dict=await r.json()||{};}catch(e){code='en';dict={};}}
   LANG=code;DICT=dict;_monShort=null;document.documentElement.lang=code;
 }
 // The server-side choice (per user) wins over the one stored on this device.
@@ -522,7 +524,7 @@ async function api(p,o={}){
   const headers={'Content-Type':'application/json'};
   if(token)headers['Authorization']='Bearer '+token;
   if(o.method&&o.method!=='GET')state._dx=null; // dashboard extras cache
-  const r=await fetch('/api'+p,{headers,...o});
+  const r=await fetch(BASE+'api'+p,{headers,...o});
   if(r.status===401&&token){token=null;localStorage.removeItem('roadlog_token');state.page='login';render();return null}
   if(r.status===204)return null;
   const data=await r.json();
@@ -700,7 +702,7 @@ function navBar(active){
   const link=(id,label,ic)=>`<button class="${active===id?'active':''}" onclick="state.page='${id}';render()">${icon(ic)}<span>${label}</span></button>`;
   const tab=(id,label,ic)=>`<button class="tab ${active===id?'active':''}" onclick="state.page='${id}';render()">${icon(ic)}<span>${label}</span></button>`;
   return `<div class="nav">
-    <div class="nav-brand" onclick="state.page='dashboard';render()" style="cursor:pointer"><img src="/icon-192.png" alt="">Roadlog</div>
+    <div class="nav-brand" onclick="state.page='dashboard';render()" style="cursor:pointer"><img src="icon-192.png" alt="">Roadlog</div>
     <div class="nav-links">${link('dashboard',t('Dashboard'),'dashboard')}${link('vehicles',t('Vehicles'),'car')}${link('history',t('History'),'history')}${link('settings',t('Settings'),'settings')}</div>
     <div class="nav-add"><button class="btn btn-primary" onclick="quickAddExpense()">${icon('fuel')} ${t('Fill-up')}</button><button class="btn btn-ok" onclick="quickAddOtherExpense()">${icon('receipt')} ${t('Expense')}</button><button class="btn btn-rem" onclick="quickAddReminder()">${icon('calendar')} ${t('Reminder')}</button></div>
     <span class="nav-actions">
@@ -772,7 +774,7 @@ function shrinkImage(file){
 }
 async function uploadAtt(type,id,file){
   const fd=new FormData();fd.append('file',await shrinkImage(file));
-  const r=await fetch('/api/attachments?type='+type+'&id='+id,{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+  const r=await fetch(BASE+'api/attachments?type='+type+'&id='+id,{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
   if(!r.ok){let m=t('Upload failed');try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}
   return r.json();
 }
@@ -781,7 +783,7 @@ async function uploadPendingAtt(type,id){
   for(const f of files){try{await uploadAtt(type,id,f)}catch(e){alert(t('Receipt "{name}" not saved: {error}',{name:f.name,error:e.message}))}}
 }
 const attUrlCache={};
-async function attUrl(id){if(attUrlCache[id])return attUrlCache[id];const r=await fetch('/api/attachments/'+id+'/file',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('not found');return attUrlCache[id]=URL.createObjectURL(await r.blob());}
+async function attUrl(id){if(attUrlCache[id])return attUrlCache[id];const r=await fetch(BASE+'api/attachments/'+id+'/file',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('not found');return attUrlCache[id]=URL.createObjectURL(await r.blob());}
 // ownerType/ownerId null = a new entry: files wait in state.newAtt and are uploaded after saving.
 async function renderAttGrid(elId,ownerType,ownerId){
   const el=document.getElementById(elId);if(!el)return;
@@ -1091,10 +1093,10 @@ function closeAddSheet(){const s=document.getElementById('add-sheet');if(s)s.cla
 
 async function render(pushState=true){
   const app=document.getElementById('app');
-  if(pushState)history.pushState({page:state.page,vehicleId:state.vehicleId},'','/');
+  if(pushState)history.pushState({page:state.page,vehicleId:state.vehicleId},'',BASE);
 
   if(state.page==='login'){
-    app.innerHTML=`<div class="auth-wrap"><div class="auth-logo"><img src="/icon-192.png" alt=""><h1 style="margin:0">Roadlog</h1><p style="color:var(--muted);margin:0;font-size:.9rem">${t('Vehicle expense tracker')}</p></div>
+    app.innerHTML=`<div class="auth-wrap"><div class="auth-logo"><img src="icon-192.png" alt=""><h1 style="margin:0">Roadlog</h1><p style="color:var(--muted);margin:0;font-size:.9rem">${t('Vehicle expense tracker')}</p></div>
     <form class="card" style="cursor:default;padding:1.4rem" onsubmit="doLogin(event)"><div id="err"></div>
     <div class="form-group"><label>${t('Email')}</label><input type="email" id="a_email" required autocomplete="username" placeholder="you@example.com"></div>
     <div class="form-group"><label>${t('Password')}</label><input type="password" id="a_pass" required autocomplete="current-password" placeholder="••••••"></div>
@@ -1103,9 +1105,9 @@ async function render(pushState=true){
     <p id="reg-link" style="text-align:center;margin-top:1rem"></p></div>`;
     // The sign-up link only shows while the server accepts registrations (fresh install or ALLOW_REGISTRATION).
     /* passkeys no disponibles en esta instalación (backend PHP) */
-    fetch('/api/auth/config').then(r=>r.json()).then(c=>{const el=document.getElementById('reg-link');if(el&&c.registration)el.innerHTML='<button class="link" onclick="state.page=\'register\';render()">'+t('No account? Register')+'</button>';}).catch(()=>{});
+    fetch(BASE+'api/auth/config').then(r=>r.json()).then(c=>{const el=document.getElementById('reg-link');if(el&&c.registration)el.innerHTML='<button class="link" onclick="state.page=\'register\';render()">'+t('No account? Register')+'</button>';}).catch(()=>{});
   } else if(state.page==='register'){
-    app.innerHTML=`<div class="auth-wrap"><div class="auth-logo"><img src="/icon-192.png" alt=""><h1 style="margin:0">Roadlog</h1><p style="color:var(--muted);margin:0;font-size:.9rem">${t('Create your account')}</p></div>
+    app.innerHTML=`<div class="auth-wrap"><div class="auth-logo"><img src="icon-192.png" alt=""><h1 style="margin:0">Roadlog</h1><p style="color:var(--muted);margin:0;font-size:.9rem">${t('Create your account')}</p></div>
     <form class="card" style="cursor:default;padding:1.4rem" onsubmit="doRegister(event)"><div id="err"></div>
     <div class="form-group"><label>${t('Name')}</label><input id="r_name" required placeholder="${esc(t('Your name'))}"></div>
     <div class="form-group"><label>${t('Email')}</label><input type="email" id="r_email" required placeholder="you@example.com"></div>
@@ -1534,7 +1536,7 @@ async function render(pushState=true){
     <p style="text-align:center;margin-top:1.5rem;font-size:.8rem;color:var(--muted)">Roadlog <span id="app-version">...</span></p>`;
     loadSettingsNotifications();loadAuditLog();loadAutoBackup();loadPasskeys();renderCatSection();
     wireSettingsCollapse();
-    fetch('/api/version').then(r=>r.json()).then(d=>{const el=document.getElementById('app-version');if(el)el.textContent=d.version}).catch(()=>{});
+    fetch(BASE+'api/version').then(r=>r.json()).then(d=>{const el=document.getElementById('app-version');if(el)el.textContent=d.version}).catch(()=>{});
   }
 }
 
@@ -1690,7 +1692,7 @@ let _preciosGNC=null,_preciosGNCProm=null;
 async function cargarPreciosGNC(){
   if(_preciosGNC)return _preciosGNC;
   if(!_preciosGNCProm){
-    _preciosGNCProm=fetch('/api/preciosgnc',{headers:{'Authorization':'Bearer '+token}}).then(r=>r.ok?r.json():null).then(d=>{_preciosGNC=d;return d}).catch(()=>null);
+    _preciosGNCProm=fetch(BASE+'api/preciosgnc',{headers:{'Authorization':'Bearer '+token}}).then(r=>r.ok?r.json():null).then(d=>{_preciosGNC=d;return d}).catch(()=>null);
   }
   return _preciosGNCProm;
 }
@@ -2104,20 +2106,20 @@ async function deleteUser(id,name){
 }
 async function downloadBackup(e){
   e.preventDefault();
-  const r=await fetch('/api/backup',{headers:{'Authorization':'Bearer '+token}});
+  const r=await fetch(BASE+'api/backup',{headers:{'Authorization':'Bearer '+token}});
   const blob=await r.blob();
   const url=URL.createObjectURL(blob);
   const ts=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');
   const a=document.createElement('a');a.href=url;a.download=`roadlog-backup-${ts}.json`;a.click();URL.revokeObjectURL(url);
 }
 async function exportCSV(vehicleId){
-  const r=await fetch(`/api/vehicles/${vehicleId}/export`,{headers:{'Authorization':'Bearer '+token}});
+  const r=await fetch(BASE+`api/vehicles/${vehicleId}/export`,{headers:{'Authorization':'Bearer '+token}});
   const blob=await r.blob();
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=`roadlog-vehicle-${vehicleId}.csv`;a.click();URL.revokeObjectURL(url);
 }
 async function exportExpenseCSV(vehicleId){
-  const r=await fetch(`/api/vehicles/${vehicleId}/expenses/export`,{headers:{'Authorization':'Bearer '+token}});
+  const r=await fetch(BASE+`api/vehicles/${vehicleId}/expenses/export`,{headers:{'Authorization':'Bearer '+token}});
   const blob=await r.blob();
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=`roadlog-expenses-${vehicleId}.csv`;a.click();URL.revokeObjectURL(url);
@@ -2455,7 +2457,7 @@ window.addEventListener('popstate',e=>{
     clearTimeout(tt);tt=setTimeout(()=>{tip.style.display='none'},2500);});
 })();
 // Installable app (PWA). Home-screen shortcuts open /?action=fillup or /?action=expense.
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register(BASE+'sw.js').catch(()=>{});
 state.startAction=new URLSearchParams(location.search).get('action');
 // Close any open ⚙ menu when clicking outside it.
 document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('.cog-wrap'))){document.querySelectorAll('.cog-wrap.open').forEach(w=>w.classList.remove('open'));state.openMenu=null;state.histMenu=null;}});

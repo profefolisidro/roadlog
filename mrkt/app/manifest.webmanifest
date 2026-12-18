@@ -2,45 +2,17 @@
   "name": "Roadlog · gastos del coche",
   "short_name": "Roadlog",
   "description": "Control de gastos, repostajes y consumo del vehículo (español, con precios GNC/Gasolina 95 de Alicante)",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
   ],
   "shortcuts": [
-    {
-      "name": "Nuevo repostaje",
-      "short_name": "Repostaje",
-      "url": "/?action=fillup",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "Nuevo gasto",
-      "short_name": "Gasto",
-      "url": "/?action=expense",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    }
+    {"name": "Nuevo repostaje", "short_name": "Repostaje", "url": "./?action=fillup", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Nuevo gasto", "short_name": "Gasto", "url": "./?action=expense", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
   ]
 }

@@ -35,6 +35,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
 
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $path = rawurldecode((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'));
+// La app puede estar en la raíz del dominio o en una subcarpeta (p. ej. /roadlog):
+// se quita el prefijo de la carpeta (deducido de SCRIPT_NAME) antes de enrutar.
+$scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/api/index.php'));
+$basePath = rtrim(dirname($scriptName, 2), '/');   // '' en la raíz, '/roadlog' en subcarpeta
+if ($basePath !== '' && strpos($path, $basePath) === 0) {
+    $path = substr($path, strlen($basePath));
+}
 if ($path === '/api' || $path === '/api/index.php') {
     $path = '/';
 } elseif (strpos($path, '/api/') === 0) {
