@@ -1,0 +1,18 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # API PHP: /api/... -> api/index.php
+  RewriteRule ^api/index\.php$ - [L]
+  RewriteRule ^api(/.*)?$ api/index.php [QSA,L]
+
+  # Ficheros y directorios reales (iconos, lang/, etc.) se sirven tal cual
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Resto: SPA (un solo index.html)
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+Options -Indexes
+DirectoryIndex index.html

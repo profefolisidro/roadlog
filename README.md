@@ -1,3 +1,9 @@
+> **Fork `profefolisidro/roadlog` — versión mrkt.alwaysdata.net (español + preciosGNC).**
+> El backend Go original sigue en `backend/`. La versión que corre en
+> <https://mrkt.alwaysdata.net/> es un puerto PHP + SQLite en [`mrkt/`](mrkt/README.md)
+> (frontend traducido al español, integración con el panel de precios
+> `preciosGNC` y despliegue con `mrkt/deploy.sh`). Ver `mrkt/README.md`.
+
 # 🚗 Roadlog
 
 [![Docker Hub](https://img.shields.io/docker/pulls/stomko11/roadlog?label=Docker%20Hub)](https://hub.docker.com/r/stomko11/roadlog)
