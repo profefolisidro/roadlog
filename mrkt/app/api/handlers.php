@@ -52,6 +52,7 @@ function fillup_out(array $r): array
         'odometer' => (float)$r['odometer'], 'fuelAmount' => (float)$r['fuel_amount'],
         'pricePerUnit' => (float)$r['price_per_unit'], 'totalCost' => (float)$r['total_cost'],
         'fullTank' => (bool)(int)$r['full_tank'], 'missedPrevious' => (bool)(int)$r['missed_previous'],
+        'fuelType' => (string)($r['fuel_type'] ?? ''),
         'station' => (string)$r['station'], 'notes' => (string)$r['notes'], 'createdAt' => $r['created_at'],
     ];
 }
@@ -409,10 +410,10 @@ function h_create_fillup(int $uid, int $vid): void
     if ($total == 0.0 && $fuel > 0 && $price > 0) {
         $total = $fuel * $price;
     }
-    $id = q_insert('INSERT INTO fillups(vehicle_id, date, odometer, fuel_amount, price_per_unit, total_cost, full_tank, missed_previous, station, notes, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)', [
+    $id = q_insert('INSERT INTO fillups(vehicle_id, date, odometer, fuel_amount, price_per_unit, total_cost, full_tank, missed_previous, fuel_type, station, notes, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', [
         $vid, norm_iso((string)($in['date'] ?? now_iso())), fnum($in['odometer'] ?? 0), $fuel, $price, $total,
         (bool)($in['fullTank'] ?? false) ? 1 : 0, (bool)($in['missedPrevious'] ?? false) ? 1 : 0,
-        trim((string)($in['station'] ?? '')), (string)($in['notes'] ?? ''), now_iso(),
+        trim((string)($in['fuelType'] ?? '')), trim((string)($in['station'] ?? '')), (string)($in['notes'] ?? ''), now_iso(),
     ]);
     $f = fillup_out(q_one('SELECT * FROM fillups WHERE id = ?', [$id]));
     audit_log($uid, 'create', 'fillup', $id, $f['station']);
@@ -426,11 +427,12 @@ function h_update_fillup(int $uid, int $id): void
         fail('not found', 404);
     }
     $in = body();
-    q_exec('UPDATE fillups SET date = ?, odometer = ?, fuel_amount = ?, price_per_unit = ?, total_cost = ?, station = ?, full_tank = ?, missed_previous = ?, notes = ? WHERE id = ?', [
+    $fuelType = array_key_exists('fuelType', $in) ? trim((string)$in['fuelType']) : (string)($r['fuel_type'] ?? '');
+    q_exec('UPDATE fillups SET date = ?, odometer = ?, fuel_amount = ?, price_per_unit = ?, total_cost = ?, station = ?, full_tank = ?, missed_previous = ?, fuel_type = ?, notes = ? WHERE id = ?', [
         norm_iso((string)($in['date'] ?? $r['date'])), fnum($in['odometer'] ?? 0), fnum($in['fuelAmount'] ?? 0),
         fnum($in['pricePerUnit'] ?? 0), fnum($in['totalCost'] ?? 0), trim((string)($in['station'] ?? '')),
         (bool)($in['fullTank'] ?? false) ? 1 : 0, (bool)($in['missedPrevious'] ?? false) ? 1 : 0,
-        (string)($in['notes'] ?? ''), $id,
+        $fuelType, (string)($in['notes'] ?? ''), $id,
     ]);
     $f = fillup_out(q_one('SELECT * FROM fillups WHERE id = ?', [$id]));
     audit_log($uid, 'update', 'fillup', $id, $f['station']);
@@ -484,6 +486,7 @@ function h_fillup_prefill(int $vid): void
     $price = null;
     $station = null;
     $fullTank = null;
+    $lastFuelType = null;
     $manual = q_one("SELECT * FROM fillups WHERE vehicle_id = ? AND (notes NOT LIKE 'evcc#%' OR notes IS NULL OR notes = '') ORDER BY date DESC, id DESC LIMIT 1", [$vid]);
     if ($manual) {
         if ($settings['prefill_price']) {
@@ -493,6 +496,7 @@ function h_fillup_prefill(int $vid): void
             $station = (string)$manual['station'];
         }
         $fullTank = (bool)(int)$manual['full_tank'];
+        $lastFuelType = (string)($manual['fuel_type'] ?? '');
     }
     $saved = [];
     foreach (q_all('SELECT name FROM stations') as $s) {
@@ -509,7 +513,8 @@ function h_fillup_prefill(int $vid): void
     }
     out([
         'odometer' => $odometer, 'pricePerUnit' => $price, 'station' => $station,
-        'fullTank' => $fullTank, 'stationPrices' => $prices ?: new stdClass(),
+        'fullTank' => $fullTank, 'fuelType' => $lastFuelType,
+        'stationPrices' => $prices ?: new stdClass(),
     ]);
 }
 
@@ -517,6 +522,8 @@ function h_vehicle_stats(int $vid): void
 {
     $from = (string)($_GET['from'] ?? '');
     $to = (string)($_GET['to'] ?? '');
+    $veh = q_one('SELECT fuel_type FROM vehicles WHERE id = ?', [$vid]);
+    $vehFuel = $veh ? (string)$veh['fuel_type'] : '';
     $sql = 'SELECT * FROM fillups WHERE vehicle_id = ? AND odometer > 0';
     $params = [$vid];
     if ($from !== '' && $to !== '') {
@@ -532,9 +539,8 @@ function h_vehicle_stats(int $vid): void
     foreach ($fillups as $f) {
         $totalSpent += (float)$f['total_cost'];
     }
-    $totalDistance = 0.0;
-    $avgConsumption = 0.0;
     $n = count($fillups);
+    $totalDistance = 0.0;
     if ($n > 1) {
         $first = 0.0;
         $last = 0.0;
@@ -550,17 +556,54 @@ function h_vehicle_stats(int $vid): void
         if ($first > 0 && $last > $first) {
             $totalDistance = $last - $first;
         }
-        $totalFuel = 0.0;
-        for ($i = 1; $i < $n; $i++) {
-            $totalFuel += (float)$fillups[$i]['fuel_amount'];
-        }
-        if ($totalFuel > 0 && $totalDistance > 0) {
-            $avgConsumption = $totalFuel / $totalDistance * 100.0;
-        }
     }
+    // Consumo por combustible: cada serie compara un repostaje con el anterior DEL MISMO combustible
+    // (bi-fuel GNC + gasolina: las distancias de una serie no se mezclan con la otra).
+    $fuel_of = function (array $f) use ($vehFuel): string {
+        $ft = (string)($f['fuel_type'] ?? '');
+        if ($ft !== '') {
+            return $ft;
+        }
+        return $vehFuel === 'Bifuel' ? 'CNG' : $vehFuel;
+    };
+    $groups = [];
+    foreach ($fillups as $f) {
+        $groups[$fuel_of($f)][] = $f;
+    }
+    $byFuel = [];
+    foreach ($groups as $ft => $list) {
+        $m = count($list);
+        $gSpent = 0.0;
+        foreach ($list as $f) {
+            $gSpent += (float)$f['total_cost'];
+        }
+        $gDist = 0.0;
+        $gAmt = 0.0;
+        $gAvg = 0.0;
+        if ($m > 1) {
+            $firstO = (float)$list[0]['odometer'];
+            $lastO = (float)$list[$m - 1]['odometer'];
+            if ($lastO > $firstO) {
+                $gDist = $lastO - $firstO;
+            }
+            for ($i = 1; $i < $m; $i++) {
+                $gAmt += (float)$list[$i]['fuel_amount'];
+            }
+            if ($gAmt > 0 && $gDist > 0) {
+                $gAvg = $gAmt / $gDist * 100.0;
+            }
+        }
+        $byFuel[] = [
+            'fuelType' => $ft, 'fillups' => $m, 'totalSpent' => $gSpent, 'totalAmount' => $gAmt,
+            'totalDistance' => $gDist, 'avgConsumption' => $gAvg,
+        ];
+    }
+    usort($byFuel, fn($a, $b) => $b['fillups'] <=> $a['fillups']);
+    $avg = (count($byFuel) === 1) ? $byFuel[0]['avgConsumption'] : 0.0;
     out([
         'totalFillups' => $n, 'totalSpent' => $totalSpent,
-        'avgConsumption' => $avgConsumption, 'totalDistance' => $totalDistance,
+        'avgConsumption' => $avg, 'totalDistance' => $totalDistance,
+        'byFuel' => $byFuel,
     ]);
 }
 
@@ -568,6 +611,8 @@ function h_vehicle_chart(int $vid): void
 {
     $from = (string)($_GET['from'] ?? '');
     $to = (string)($_GET['to'] ?? '');
+    $veh = q_one('SELECT fuel_type FROM vehicles WHERE id = ?', [$vid]);
+    $vehFuel = $veh ? (string)$veh['fuel_type'] : '';
     $sql = 'SELECT * FROM fillups WHERE vehicle_id = ?';
     $params = [$vid];
     if ($from !== '' && $to !== '') {
@@ -579,19 +624,30 @@ function h_vehicle_chart(int $vid): void
     }
     $sql .= ' ORDER BY date ASC, id ASC';
     $fillups = q_all($sql, $params);
+    // Consumo por serie de combustible: se compara con el repostaje anterior del mismo combustible.
+    $prevOdo = [];
     $points = [];
-    foreach ($fillups as $i => $f) {
+    foreach ($fillups as $f) {
+        $ft = (string)($f['fuel_type'] ?? '');
+        if ($ft === '') {
+            $ft = $vehFuel === 'Bifuel' ? 'CNG' : $vehFuel;
+        }
         $p = [
             'date' => substr((string)$f['date'], 0, 10),
             'consumption' => 0.0,
             'pricePerUnit' => (float)$f['price_per_unit'],
             'totalCost' => (float)$f['total_cost'],
+            'fuelAmount' => (float)$f['fuel_amount'],
+            'fuelType' => $ft,
         ];
-        if ($i > 0 && (int)$f['full_tank'] && !(int)$f['missed_previous']) {
-            $dist = (float)$f['odometer'] - (float)$fillups[$i - 1]['odometer'];
+        if (isset($prevOdo[$ft]) && (int)$f['full_tank'] && !(int)$f['missed_previous']) {
+            $dist = (float)$f['odometer'] - $prevOdo[$ft];
             if ($dist > 0) {
                 $p['consumption'] = (float)$f['fuel_amount'] / $dist * 100.0;
             }
+        }
+        if ((float)$f['odometer'] > 0) {
+            $prevOdo[$ft] = (float)$f['odometer'];
         }
         $points[] = $p;
     }
@@ -741,6 +797,7 @@ function h_history(): void
             'type' => 'fillup', 'id' => (int)$f['id'], 'vehicleId' => (int)$f['vehicle_id'],
             'vehicleName' => (string)$v['name'], 'vehicleColor' => (string)$v['color'],
             'date' => $f['date'], 'amount' => (float)$f['total_cost'], 'station' => (string)$f['station'],
+            'fuelType' => (string)($f['fuel_type'] ?? ''),
             'category' => '', 'pricePerUnit' => (float)$f['price_per_unit'],
             'fuelAmount' => (float)$f['fuel_amount'], 'notes' => (string)$f['notes'],
         ];

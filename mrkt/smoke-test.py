@@ -213,6 +213,48 @@ def main():
     assert res["restored"] is True and res["fillups"] == 2
     assert len(call("GET", f"/api/vehicles/{vid}/fillups")) == 2
 
+    # ── bi-fuel (GNC + Gasolina 95) ─────────────────────────────────────────
+    vb = call("POST", "/api/vehicles", {"name": "SEAT León TGI", "make": "SEAT", "model": "León TGI", "year": 2021,
+                                        "plate": "5678DEF", "fuelType": "Bifuel", "color": "#10b981"}, 201)
+    bvid = vb["id"]
+    # GNC: 40000 -> 40400 (400 km, 10.5 kg); Gasolina: 40300 -> 40900 (600 km, 28 L)
+    call("POST", f"/api/vehicles/{bvid}/fillups", {"date": "2026-11-01T09:00:00.000Z", "odometer": 40000,
+                                                    "fuelAmount": 10.0, "pricePerUnit": 1.80, "totalCost": 0,
+                                                    "fullTank": True, "fuelType": "CNG", "station": "HAM Crevillente"}, 201)
+    call("POST", f"/api/vehicles/{bvid}/fillups", {"date": "2026-11-10T09:00:00.000Z", "odometer": 40300,
+                                                    "fuelAmount": 30.0, "pricePerUnit": 1.50, "totalCost": 0,
+                                                    "fullTank": True, "fuelType": "Petrol", "station": "Repsol"}, 201)
+    call("POST", f"/api/vehicles/{bvid}/fillups", {"date": "2026-11-20T09:00:00.000Z", "odometer": 40400,
+                                                    "fuelAmount": 10.5, "pricePerUnit": 1.85, "totalCost": 0,
+                                                    "fullTank": True, "fuelType": "CNG", "station": "HAM Crevillente"}, 201)
+    fpet = call("POST", f"/api/vehicles/{bvid}/fillups", {"date": "2026-11-28T09:00:00.000Z", "odometer": 40900,
+                                                           "fuelAmount": 28.0, "pricePerUnit": 1.55, "totalCost": 0,
+                                                           "fullTank": True, "fuelType": "Petrol", "station": "Repsol"}, 201)
+    assert fpet["fuelType"] == "Petrol" and fpet["totalCost"] == 43.4
+    bst = call("GET", f"/api/vehicles/{bvid}/stats")
+    byf = {b["fuelType"]: b for b in bst["byFuel"]}
+    assert bst["totalFillups"] == 4 and abs(bst["totalDistance"] - 900) < 0.01, bst
+    assert abs(byf["CNG"]["avgConsumption"] - 10.5 / 400 * 100) < 0.01, byf
+    assert abs(byf["CNG"]["totalDistance"] - 400) < 0.01 and abs(byf["CNG"]["totalAmount"] - 10.5) < 0.01
+    assert abs(byf["Petrol"]["avgConsumption"] - 28.0 / 600 * 100) < 0.01, byf
+    assert abs(byf["Petrol"]["totalDistance"] - 600) < 0.01
+    bch = call("GET", f"/api/vehicles/{bvid}/chart")
+    assert len(bch) == 4
+    cng_pts = [p for p in bch if p["fuelType"] == "CNG" and p["consumption"] > 0]
+    pet_pts = [p for p in bch if p["fuelType"] == "Petrol" and p["consumption"] > 0]
+    assert len(cng_pts) == 1 and abs(cng_pts[0]["consumption"] - 2.625) < 0.01, bch
+    assert len(pet_pts) == 1 and abs(pet_pts[0]["consumption"] - 28.0 / 600 * 100) < 0.01, bch
+    bhist = call("GET", "/api/history")
+    assert any(h["type"] == "fillup" and h["fuelType"] == "Petrol" for h in bhist)
+    # cambiar el combustible de un repostaje editando
+    fpet2 = call("PUT", f"/api/fillups/{fpet['id']}", {"date": "2026-11-28T09:00:00.000Z", "odometer": 40900,
+                                                         "fuelAmount": 28.0, "pricePerUnit": 1.55, "totalCost": 43.4,
+                                                         "station": "Repsol", "fullTank": True, "missedPrevious": False,
+                                                         "fuelType": "Petrol", "notes": ""})
+    assert fpet2["fuelType"] == "Petrol"
+    pre2 = call("GET", f"/api/vehicles/{bvid}/fillups/prefill")
+    assert pre2["fuelType"] == "Petrol" and pre2["odometer"] == 40900
+
     print("TODAS LAS PRUEBAS OK")
 
 

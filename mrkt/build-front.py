@@ -124,6 +124,119 @@ async function loadPreciosHoy(){
 function logout(){"""
     s = rep(s, "function logout(){", pgnc_js)
 
+    # 7-bis) Bi-fuel (p. ej. GNC + Gasolina 95): cada repostaje guarda su combustible.
+    #        Tipo de vehículo nuevo: 'Bifuel' (principal GNC, secundario Gasolina 95).
+    s = rep(s, "['Petrol','Diesel','LPG','CNG','Electric','Hybrid','Plugin Hybrid']",
+            "['Petrol','Diesel','LPG','CNG','Bifuel','Electric','Hybrid','Plugin Hybrid']", 2)
+
+    helpers = r"""// ─── Bi-fuel (GNC + Gasolina 95): helpers ───
+function isBifuel(v){return !!v&&v.fuelType==='Bifuel';}
+function vehicleFuels(v){return isBifuel(v)?['CNG','Petrol']:[(v&&v.fuelType)||'Petrol'];}
+function fillFuel(f,v){return (f&&f.fuelType)||(isBifuel(v)?'CNG':((v&&v.fuelType)||''));}
+function fillUnit(f,v){return fuelUnit(fillFuel(f,v));}
+function bfCtx(type){
+  const c=state.fuCtx||{};
+  const fl=(c.fillups||[]).filter(f=>f.pricePerUnit>0&&fillFuel(f,{fuelType:'Bifuel'})===type);
+  c.lastPrice=fl.length?fl[0].pricePerUnit:null;
+  const bf=c.stats&&Array.isArray(c.stats.byFuel)?c.stats.byFuel.find(b=>b.fuelType===type):null;
+  c.avg=bf&&bf.avgConsumption?bf.avgConsumption:0;
+}
+function setBifuelFuel(type,initial){
+  state.bfFuel=type;
+  const hid=document.getElementById('f_fuel_type');if(hid)hid.value=type;
+  const bc=document.getElementById('bf_cng'),bp=document.getElementById('bf_petrol');
+  if(bc&&bp){bc.className='btn btn-sm'+(type==='CNG'?' btn-primary':'');bc.style.background=type==='CNG'?'':'var(--border)';bp.className='btn btn-sm'+(type==='Petrol'?' btn-primary':'');bp.style.background=type==='Petrol'?'':'var(--border)';}
+  const u=fuelUnit(type);
+  const fu=document.getElementById('f_fuel');const fuu=document.getElementById('f_fuel_unit');
+  if(fu){fu.placeholder=u.amountLabel;if(fuu)fuu.textContent=u.unit;}
+  const pr=document.getElementById('f_price');const pu=document.getElementById('f_price_unit');
+  if(pr){pr.placeholder=t('e.g. {n}',{n:u.pricePlaceholder});const lab=pr.closest('.form-group').querySelector('label');if(lab)lab.textContent=t('Price per {unit}',{unit:u.unit});if(pu)pu.textContent=curr+'/'+u.unit;
+    if(!pr.dataset.manual||initial){const l=(state.fuCtx&&state.fuCtx.fillups||[]).filter(f=>f.pricePerUnit>0&&fillFuel(f,{fuelType:'Bifuel'})===type);pr.value=l.length?l[0].pricePerUnit:'';}}
+  const fb=document.getElementById('f_full_btn');if(fb){const lab=fb.closest('.form-group')?fb.closest('.form-group').querySelector('label'):null;if(lab)lab.textContent=u.fullLabel;}
+  if(state.fuCtx)bfCtx(type);
+  if(!initial){if(typeof calcTotal==='function')calcTotal();if(typeof loadPreciosHintFillup==='function')loadPreciosHintFillup(type);}
+}
+function efFuelChange(){
+  const sel=document.getElementById('ef_fuel_type');if(!sel)return;
+  const u=fuelUnit(sel.value);
+  const a=document.getElementById('ef_amt_lbl'),p2=document.getElementById('ef_pr_lbl');
+  if(a)a.textContent=t('Amount ({unit})',{unit:u.unit});
+  if(p2)p2.textContent=t('Price per {unit} ({currency})',{unit:u.unit,currency:curr});
+}
+"""
+    s = rep(s, "function fuelUnit(fuelType,subType){\n",
+            helpers + "function fuelUnit(fuelType,subType){\n  if(fuelType==='Bifuel')return fuelUnit('CNG',subType);\n", 1)
+
+    # Detalle del vehículo: consumo por combustible, gráficas por combustible, fila con unidad correcta
+    s = rep(s,
+        "      <div class=\"stat-card\"><span class=\"sic o\">${icon('gauge')}</span><div><div class=\"value\">${s.avgConsumption?s.avgConsumption.toFixed(1):'—'}</div><div class=\"label\">${u.consumption}</div></div></div>\n",
+        "      ${isBifuel(vehicle)?vehicleFuels(vehicle).map(ft=>{const bf=(s.byFuel||[]).find(x=>x.fuelType===ft)||{};return '<div class=\"stat-card\"><span class=\"sic o\">'+icon('gauge')+'</span><div><div class=\"value\">'+(bf.avgConsumption?bf.avgConsumption.toFixed(1):'—')+'</div><div class=\"label\">'+esc(t(ft))+' · '+fuelUnit(ft).consumption+'</div></div></div>';}).join(''):`<div class=\"stat-card\"><span class=\"sic o\">${icon('gauge')}</span><div><div class=\"value\">${s.avgConsumption?s.avgConsumption.toFixed(1):'—'}</div><div class=\"label\">${u.consumption}</div></div></div>`}\n", 1)
+
+    old_charts = "    ${consumption.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${t('Consumption ({unit})',{unit:u.consumption})}</h3></div>${bucketChart(consumption,'consumption','avg','#10b981',v=>v.toFixed(1),cFrom,cTo,vDaily)}</div>`:''}\n    ${chartData.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${t('Price Trend ({unit})',{unit:curr+'/'+u.unit})}</h3></div>${bucketChart(chartData,'pricePerUnit','avg','#f59e0b',v=>money(v,2),cFrom,cTo,vDaily)}</div>`:''}\n"
+    new_charts = "    ${isBifuel(vehicle)?vehicleFuels(vehicle).map(ft=>{const uu=fuelUnit(ft);const cd=chartData.filter(p=>fillFuel(p,vehicle)===ft);const cs=cd.filter(p=>p.consumption>0);return (cs.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${esc(t(ft))} · ${t('Consumption ({unit})',{unit:uu.consumption})}</h3></div>${bucketChart(cs,'consumption','avg',ft==='CNG'?'#10b981':'#3b82f6',v=>v.toFixed(1),cFrom,cTo,vDaily)}</div>`:'')+(cd.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${esc(t(ft))} · ${t('Price Trend ({unit})',{unit:curr+'/'+uu.unit})}</h3></div>${bucketChart(cd,'pricePerUnit','avg','#f59e0b',v=>money(v,2),cFrom,cTo,vDaily)}</div>`:'');}).join(''):`${consumption.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${t('Consumption ({unit})',{unit:u.consumption})}</h3></div>${bucketChart(consumption,'consumption','avg','#10b981',v=>v.toFixed(1),cFrom,cTo,vDaily)}</div>`:''}${chartData.length>1?`<div class=\"chart-card\"><div class=\"chart-head\"><h3>${t('Price Trend ({unit})',{unit:curr+'/'+u.unit})}</h3></div>${bucketChart(chartData,'pricePerUnit','avg','#f59e0b',v=>money(v,2),cFrom,cTo,vDaily)}</div>`:''}`}\n"
+    s = rep(s, old_charts, new_charts, 1)
+
+    s = rep(s,
+        "${f.odometer.toFixed(0)} ${distUnit} · ${f.fuelAmount.toFixed(1)} ${u.unit} @ ${money(f.pricePerUnit,3)} · ${esc(f.station||'—')}",
+        "${f.odometer.toFixed(0)} ${distUnit} · ${isBifuel(vehicle)?esc(t(fillFuel(f,vehicle)))+' ':''}${f.fuelAmount.toFixed(1)} ${fillUnit(f,vehicle).unit} @ ${money(f.pricePerUnit,3)} · ${esc(f.station||'—')}", 1)
+
+    # Formulario de nuevo repostaje: selector de combustible y contexto por combustible
+    s = rep(s,
+        "    state.fuCtx={phev:vehicle.fuelType==='Plugin Hybrid',lastPrice:null,avg:0};\n    try{const [fl,st]=await Promise.all([api(`/vehicles/${state.vehicleId}/fillups`),api(`/vehicles/${state.vehicleId}/stats`)]);const last=(fl||[]).find(f=>f.pricePerUnit>0);if(last)state.fuCtx.lastPrice=last.pricePerUnit;state.fuCtx.avg=(st&&st.avgConsumption)||0;}catch(e){}\n",
+        "    state.fuCtx={phev:vehicle.fuelType==='Plugin Hybrid',bifuel:isBifuel(vehicle),lastPrice:null,avg:0,fillups:[],stats:null};\n    if(!state.bfFuel)state.bfFuel='CNG';\n    try{const [fl,st]=await Promise.all([api(`/vehicles/${state.vehicleId}/fillups`),api(`/vehicles/${state.vehicleId}/stats`)]);state.fuCtx.fillups=fl||[];state.fuCtx.stats=st;const last=(fl||[]).find(f=>f.pricePerUnit>0);if(last)state.fuCtx.lastPrice=last.pricePerUnit;state.fuCtx.avg=(st&&st.avgConsumption)||0;if(state.fuCtx.bifuel)bfCtx(state.bfFuel);}catch(e){}\n", 1)
+
+    phev_line = "    ${vehicle.fuelType==='Plugin Hybrid'?'<div class=\"form-group\"><label>'+t('Type')+'</label><div style=\"display:flex;gap:.5rem\"><button type=\"button\" class=\"btn btn-sm btn-primary\" id=\"phev_fuel\" onclick=\"switchPHEV(\\'fuel\\')\">⛽ '+t('Fuel')+'</button><button type=\"button\" class=\"btn btn-sm\" style=\"background:var(--border)\" id=\"phev_elec\" onclick=\"switchPHEV(\\'electric\\')\">⚡ '+t('Electric')+'</button></div><input type=\"hidden\" id=\"f_phev_type\" value=\"fuel\"></div>':''}\n"
+    bf_line = "    ${isBifuel(vehicle)?'<div class=\"form-group\"><label>'+t('Fuel Type')+'</label><div style=\"display:flex;gap:.5rem\" id=\"bf_sel\"><button type=\"button\" class=\"btn btn-sm btn-primary\" id=\"bf_cng\" onclick=\"setBifuelFuel(\\'CNG\\')\">'+t('CNG')+' ('+fuelUnit('CNG').unit+')</button><button type=\"button\" class=\"btn btn-sm\" style=\"background:var(--border)\" id=\"bf_petrol\" onclick=\"setBifuelFuel(\\'Petrol\\')\">'+t('Petrol')+' ('+fuelUnit('Petrol').unit+')</button></div><input type=\"hidden\" id=\"f_fuel_type\" value=\"'+state.bfFuel+'\"></div>':''}\n"
+    s = rep(s, phev_line, phev_line + bf_line, 1)
+
+    s = rep(s,
+        "    renderAttGrid('att-grid',null,null);calcTotal();loadPreciosHintFillup(vehicle.fuelType);\n",
+        "    renderAttGrid('att-grid',null,null);if(isBifuel(vehicle)){setBifuelFuel(state.bfFuel,true);}calcTotal();loadPreciosHintFillup(isBifuel(vehicle)?state.bfFuel:vehicle.fuelType);\n", 1)
+
+    # Payload de nuevo repostaje
+    s = rep(s,
+        "body:JSON.stringify({date:new Date(document.getElementById('f_date').value).toISOString(),odometer:+document.getElementById('f_odo').value",
+        "body:JSON.stringify({fuelType:(document.getElementById('f_fuel_type')?document.getElementById('f_fuel_type').value:''),date:new Date(document.getElementById('f_date').value).toISOString(),odometer:+document.getElementById('f_odo').value", 1)
+
+    # Edición de repostaje: combustible por fila
+    s = rep(s,
+        "    const f=state.editingFillup;const u=fuelUnit(vehicle.fuelType);\n",
+        "    const f=state.editingFillup;const efFuel=fillFuel(f,vehicle);const u=fuelUnit(efFuel);\n", 1)
+    s = rep(s,
+        "    <div class=\"form-group\"><label>${t('Date & Time')}</label><input type=\"datetime-local\" id=\"ef_date\"",
+        "    ${isBifuel(vehicle)?'<div class=\"form-group\"><label>'+t('Fuel Type')+'</label><select id=\"ef_fuel_type\" onchange=\"efFuelChange()\">'+['CNG','Petrol'].map(x=>'<option value=\"'+x+'\" '+(x===efFuel?'selected':'')+'>'+t(x)+'</option>').join('')+'</select></div>':''}\n    <div class=\"form-group\"><label>${t('Date & Time')}</label><input type=\"datetime-local\" id=\"ef_date\"", 1)
+    s = rep(s,
+        "    <div class=\"form-group\"><label>${t('Amount ({unit})',{unit:u.unit})}</label><input type=\"text\" inputmode=\"decimal\" id=\"ef_fuel\"",
+        "    <div class=\"form-group\"><label id=\"ef_amt_lbl\">${t('Amount ({unit})',{unit:u.unit})}</label><input type=\"text\" inputmode=\"decimal\" id=\"ef_fuel\"", 1)
+    s = rep(s,
+        "    <div class=\"form-group\"><label>${t('Price per {unit} ({currency})',{unit:u.unit,currency:curr})}</label><input type=\"text\" inputmode=\"decimal\" id=\"ef_price\"",
+        "    <div class=\"form-group\"><label id=\"ef_pr_lbl\">${t('Price per {unit} ({currency})',{unit:u.unit,currency:curr})}</label><input type=\"text\" inputmode=\"decimal\" id=\"ef_price\"", 1)
+    s = rep(s,
+        "body:JSON.stringify({date:new Date(document.getElementById('ef_date').value).toISOString(),",
+        "body:JSON.stringify({fuelType:(document.getElementById('ef_fuel_type')?document.getElementById('ef_fuel_type').value:''),date:new Date(document.getElementById('ef_date').value).toISOString(),", 1)
+
+    # Historial global: combustible y unidad correctos por repostaje
+    s = rep(s,
+        "      ?esc(it.station||'—')+' <span style=\"color:var(--muted);font-size:.8rem\">· '+(it.fuelAmount||0).toFixed(1)+' @ '+money((it.pricePerUnit||0),3)+'</span>'",
+        "      ?esc(it.station||'—')+' <span style=\"color:var(--muted);font-size:.8rem\">· '+esc(t(fillFuel(it,(state.vehicles||[]).find(v=>v.id===it.vehicleId)||{})))+' '+(it.fuelAmount||0).toFixed(1)+' '+fillUnit(it,(state.vehicles||[]).find(v=>v.id===it.vehicleId)||{}).unit+' @ '+money((it.pricePerUnit||0),3)+'</span>'", 1)
+
+    # Widgets del panel: tarjeta de coche, recientes y precios por gasolinera con unidad por combustible
+    s = rep(s,
+        "  const amt=fl.reduce((s,f)=>s+(f.fuelAmount||0),0),avgP=amt>0?fl.reduce((s,f)=>s+(f.pricePerUnit||0)*(f.fuelAmount||0),0)/amt:0;\n",
+        "  let amt=fl.reduce((s,f)=>s+(f.fuelAmount||0),0),avgP=amt>0?fl.reduce((s,f)=>s+(f.pricePerUnit||0)*(f.fuelAmount||0),0)/amt:0;\n  if(isBifuel(v)){const fc=fl.filter(f=>fillFuel(f,v)==='CNG');amt=fc.reduce((s,f)=>s+(f.fuelAmount||0),0);avgP=amt>0?fc.reduce((s,f)=>s+(f.pricePerUnit||0)*(f.fuelAmount||0),0)/amt:0;}\n", 1)
+    s = rep(s,
+        "const KV={consumption:[cons?nf(cons,1):'—',u.consumption],",
+        "const KV={consumption:(isBifuel(v)&&S&&Array.isArray(S.byFuel)&&S.byFuel.length)?[(S.byFuel.filter(b=>b.avgConsumption>0).map(b=>nf(b.avgConsumption,1)+(b.fuelType==='CNG'?' kg':' L')).join(' · ')||'—'),t('Consumption')]:[cons?nf(cons,1):'—',u.consumption],", 1)
+    s = rep(s,
+        "+(fields.includes('lastFill')?(last?'<div class=\"last\">'+icon(v.fuelType==='Electric'?'zap':'fuel')+' '+formatDate(last.date)+' · '+money(last.pricePerUnit,3)+'/'+u.unit",
+        "+(fields.includes('lastFill')?(last?'<div class=\"last\">'+icon(v.fuelType==='Electric'?'zap':'fuel')+' '+formatDate(last.date)+' · '+money(last.pricePerUnit,3)+'/'+fillUnit(last,v).unit", 1)
+    s = rep(s,
+        "const f=it.type==='fillup',v=vById[it.vehicleId]||{},u=fuelUnit(v.fuelType);",
+        "const f=it.type==='fillup',v=vById[it.vehicleId]||{},u=fillUnit(it,v);", 1)
+    s = rep(s,
+        "D.per.forEach(p=>{const u=fuelUnit(p.v.fuelType).unit;p.fillups.filter(f=>new Date(f.date)>=since&&f.pricePerUnit>0&&f.fuelAmount>0&&!/^evcc#/.test(f.notes||'')).forEach(f=>{const nm=baseStation(f.station)||'—',k=nm+'\\u0001'+u;",
+        "D.per.forEach(p=>{p.fillups.filter(f=>new Date(f.date)>=since&&f.pricePerUnit>0&&f.fuelAmount>0&&!/^evcc#/.test(f.notes||'')).forEach(f=>{const u=fillUnit(f,p.v).unit;const nm=baseStation(f.station)||'—',k=nm+'\\u0001'+u;", 1)
+
     # 8) La app funciona igual en la raíz que en una subcarpeta (/roadlog/):
     #    BASE = '/' o '/roadlog/' y todas las rutas propias pasan por BASE.
     s = rep(s,

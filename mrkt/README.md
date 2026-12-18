@@ -56,6 +56,25 @@ al panel de carburantes <https://mrkt.alwaysdata.net/preciosgnc/>.
   - Botón ⛽ en la barra superior que abre `/preciosgnc/`.
   - Recíproco: el panel de preciosGNC enlaza a Roadlog en su cabecera.
 
+## Bi-fuel (GNC + Gasolina 95)
+
+- Tipo de vehículo nuevo **`Bifuel`** («Bi-fuel (GNC + Gasolina 95)»): principal GNC, secundario
+  Gasolina 95 (pensado para el SEAT León TGI).
+- Cada repostaje guarda su combustible en `fillups.fuel_type` (`CNG` o `Petrol`). En el formulario
+  de nuevo repostaje aparece un selector **GNC (kg) / Gasolina (L)** que cambia unidades,
+  etiquetas, precio recordado de ese combustible y la ayuda de preciosGNC (GNC de HAM Crevillente /
+  Gasolina 95 mínima). En edición también se puede cambiar el combustible.
+- Las filas vacías antiguas (`fuel_type = ''`) se interpretan como el combustible del vehículo
+  (para `Bifuel`, GNC).
+- Estadísticas (`/vehicles/:id/stats`): nuevo `byFuel: [{fuelType, fillups, totalSpent,
+  totalAmount, totalDistance, avgConsumption}]`; el consumo se calcula por serie de combustible
+  (cada repostaje se compara con el anterior del mismo combustible). `avgConsumption` solo trae
+  valor si hay un único combustible.
+- La gráfica (`/vehicles/:id/chart`) añade `fuelType` y `fuelAmount` por punto y calcula el
+  consumo por serie; la ficha muestra una tarjeta de consumo por combustible y gráficas de
+  consumo y precio separadas (GNC en kg, Gasolina en L). Historial, recientes y precios por
+  gasolinera usan la unidad de cada repostaje.
+
 ## Despliegue
 
 ```bash

@@ -122,6 +122,7 @@ CREATE TABLE IF NOT EXISTS fillups (
   total_cost REAL NOT NULL DEFAULT 0,
   full_tank INTEGER NOT NULL DEFAULT 1,
   missed_previous INTEGER NOT NULL DEFAULT 0,
+  fuel_type TEXT NOT NULL DEFAULT '',
   station TEXT NOT NULL DEFAULT '',
   notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT ''
@@ -234,6 +235,20 @@ CREATE TABLE IF NOT EXISTS attachments (
   created_at TEXT NOT NULL DEFAULT ''
 );
 SQL);
+    // Migración: columna fuel_type en fillups (vehículos bi-fuel: cada repostaje guarda su combustible).
+    try {
+        $cols = $pdo->query('PRAGMA table_info(fillups)')->fetchAll();
+        $has = false;
+        foreach ($cols as $c) {
+            if (($c['name'] ?? '') === 'fuel_type') {
+                $has = true;
+            }
+        }
+        if (!$has) {
+            $pdo->exec("ALTER TABLE fillups ADD COLUMN fuel_type TEXT NOT NULL DEFAULT ''");
+        }
+    } catch (Throwable $e) {
+    }
 }
 
 // ─── helpers SQL ────────────────────────────────────────────────────────────

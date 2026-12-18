@@ -50,8 +50,14 @@
   "Backup": "Copia de seguridad",
   "Backup completed!": "¡Copia de seguridad completada!",
   "Backup failed: {error}": "Error al crear la copia de seguridad: {error}",
-  "Based on {n} days.": {"one": "Basado en {n} día.", "other": "Basado en {n} días."},
-  "Based on {n} days; yearly payments like insurance make the forecast jump when they are paid.": {"one": "Basado en {n} día; los pagos anuales como el seguro hacen que la previsión dé un salto cuando se pagan.", "other": "Basado en {n} días; los pagos anuales como el seguro hacen que la previsión dé un salto cuando se pagan."},
+  "Based on {n} days.": {
+    "one": "Basado en {n} día.",
+    "other": "Basado en {n} días."
+  },
+  "Based on {n} days; yearly payments like insurance make the forecast jump when they are paid.": {
+    "one": "Basado en {n} día; los pagos anuales como el seguro hacen que la previsión dé un salto cuando se pagan.",
+    "other": "Basado en {n} días; los pagos anuales como el seguro hacen que la previsión dé un salto cuando se pagan."
+  },
   "Between": "Entre",
   "By date and/or distance: inspection, vignette, tires…": "Por fecha y/o distancia: inspección, viñeta, neumáticos…",
   "CNG": "GNC",
@@ -114,8 +120,14 @@
   "Delete this reminder?": "¿Eliminar este recordatorio?",
   "Delete this vehicle and all its fill-ups? This cannot be undone.": "¿Eliminar este vehículo y todos sus repostajes? Esta acción no se puede deshacer.",
   "Delete user \"{name}\"? This cannot be undone.": "¿Eliminar al usuario «{name}»? Esta acción no se puede deshacer.",
-  "Delete {n} expenses?": {"one": "¿Eliminar {n} gasto?", "other": "¿Eliminar {n} gastos?"},
-  "Delete {n} fill-ups?": {"one": "¿Eliminar {n} repostaje?", "other": "¿Eliminar {n} repostajes?"},
+  "Delete {n} expenses?": {
+    "one": "¿Eliminar {n} gasto?",
+    "other": "¿Eliminar {n} gastos?"
+  },
+  "Delete {n} fill-ups?": {
+    "one": "¿Eliminar {n} repostaje?",
+    "other": "¿Eliminar {n} repostajes?"
+  },
   "Desktop": "Escritorio",
   "Diesel": "Diésel",
   "Disabled": "Desactivado",
@@ -204,9 +216,18 @@
   "Import CSV": "Importar CSV",
   "Import Expenses": "Importar gastos",
   "Import anyway?": "¿Importar de todos modos?",
-  "Import {n} rows": {"one": "Importar {n} fila", "other": "Importar {n} filas"},
-  "Imported {n} expenses": {"one": "Se importó {n} gasto", "other": "Se importaron {n} gastos"},
-  "Imported {n} fill-ups": {"one": "Se importó {n} repostaje", "other": "Se importaron {n} repostajes"},
+  "Import {n} rows": {
+    "one": "Importar {n} fila",
+    "other": "Importar {n} filas"
+  },
+  "Imported {n} expenses": {
+    "one": "Se importó {n} gasto",
+    "other": "Se importaron {n} gastos"
+  },
+  "Imported {n} fill-ups": {
+    "one": "Se importó {n} repostaje",
+    "other": "Se importaron {n} repostajes"
+  },
   "Inactive": "Inactivo",
   "Inactive vehicles won't appear when adding fill-ups or expenses": "Los vehículos inactivos no aparecerán al añadir repostajes o gastos",
   "Include this vehicle's data in combined statistics": "Incluir los datos de este vehículo en las estadísticas combinadas",
@@ -423,7 +444,10 @@
   "Sync EVCC": "Sincronizar EVCC",
   "Sync since": "Sincronizar desde",
   "Sync since (date)": "Sincronizar desde (fecha)",
-  "Synced {n} charging sessions from EVCC": {"one": "Se sincronizó {n} sesión de carga desde EVCC", "other": "Se sincronizaron {n} sesiones de carga desde EVCC"},
+  "Synced {n} charging sessions from EVCC": {
+    "one": "Se sincronizó {n} sesión de carga desde EVCC",
+    "other": "Se sincronizaron {n} sesiones de carga desde EVCC"
+  },
   "Tax": "Impuestos",
   "Test": "Probar",
   "Test sent!": "¡Prueba enviada!",
@@ -508,15 +532,27 @@
   "every 6 months": "cada 6 meses",
   "every {interval}": "cada {interval}",
   "every {interval}, whichever first": "cada {interval}, lo que llegue primero",
-  "every {n} months": {"one": "cada {n} mes", "other": "cada {n} meses"},
-  "fill-ups": {"one": "repostaje", "other": "repostajes"},
+  "every {n} months": {
+    "one": "cada {n} mes",
+    "other": "cada {n} meses"
+  },
+  "fill-ups": {
+    "one": "repostaje",
+    "other": "repostajes"
+  },
   "forecast for {year}": "previsión para {year}",
   "from": "desde",
   "from an expense": "de un gasto",
   "fuel": "combustible",
   "fuel or charging plus all other expenses": "combustible o carga más el resto de gastos",
-  "in {n} days": {"one": "en {n} día", "other": "en {n} días"},
-  "in {n} months": {"one": "en {n} mes", "other": "en {n} meses"},
+  "in {n} days": {
+    "one": "en {n} día",
+    "other": "en {n} días"
+  },
+  "in {n} months": {
+    "one": "en {n} mes",
+    "other": "en {n} meses"
+  },
   "in {n} {unit}": "en {n} {unit}",
   "kWh charged": "kWh cargados",
   "kg filled": "kg repostados",
@@ -552,13 +588,31 @@
   "{energy} only, per {unit}": "solo {energy}, por {unit}",
   "{energy} plus all other expenses (insurance, service, tires…), per {unit}": "{energy} más el resto de gastos (seguro, mantenimiento, neumáticos…), por {unit}",
   "{interval} · next {date}": "{interval} · próximo {date}",
-  "{n} EVCC sessions · {cost} total cost · {kwh} kWh": {"one": "{n} sesión EVCC · {cost} de coste total · {kwh} kWh", "other": "{n} sesiones EVCC · {cost} de coste total · {kwh} kWh"},
-  "{n} attachments": {"one": "{n} archivo adjunto", "other": "{n} archivos adjuntos"},
-  "{n} days": {"one": "{n} día", "other": "{n} días"},
-  "{n} entries": {"one": "{n} entrada", "other": "{n} entradas"},
-  "{n} errors": {"one": "{n} error", "other": "{n} errores"},
+  "{n} EVCC sessions · {cost} total cost · {kwh} kWh": {
+    "one": "{n} sesión EVCC · {cost} de coste total · {kwh} kWh",
+    "other": "{n} sesiones EVCC · {cost} de coste total · {kwh} kWh"
+  },
+  "{n} attachments": {
+    "one": "{n} archivo adjunto",
+    "other": "{n} archivos adjuntos"
+  },
+  "{n} days": {
+    "one": "{n} día",
+    "other": "{n} días"
+  },
+  "{n} entries": {
+    "one": "{n} entrada",
+    "other": "{n} entradas"
+  },
+  "{n} errors": {
+    "one": "{n} error",
+    "other": "{n} errores"
+  },
   "{n} kWh · {pct}% solar": "{n} kWh · {pct}% solar",
-  "{n} months": {"one": "{n} mes", "other": "{n} meses"},
+  "{n} months": {
+    "one": "{n} mes",
+    "other": "{n} meses"
+  },
   "{n} {unit} at your average": "{n} {unit} a tu media",
   "{n} {unit} over": "{n} {unit} de más",
   "{pct}% Grid": "{pct}% red",
@@ -570,5 +624,6 @@
   "½ width": "Ancho ½",
   "¾ width": "Ancho ¾",
   "⅓ width": "Ancho ⅓",
-  "⅔ width": "Ancho ⅔"
+  "⅔ width": "Ancho ⅔",
+  "Bifuel": "Bi-fuel (GNC + Gasolina 95)"
 }
