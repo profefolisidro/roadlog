@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.14.0 (2026-12-18)
+
+- Languages: the app can be shown in English, Deutsch, Slovenčina, Čeština or Polski, chosen per user under Settings → Language (or follow the browser). Every text goes through one translation table (`backend/static/lang/<code>.json`, English is built in); missing translations fall back to English. `node tools/i18n-keys.mjs` writes the list of texts to translate (`en-keys.json`), `--check` reports missing ones. Dates use month and weekday names of the chosen language
+- Expense categories are editable under Settings → Expense categories (add, rename, reorder, remove, reset) and shared by all users; "+ New category…" in the expense form adds one on the spot. New built-in categories Purchase and Sale. Renaming or removing a category never changes saved expenses
+- Negative expense amounts for money back, e.g. selling the car (hint and a ± button under the amount). They lower totals, averages, the year forecast, cost per km and the year table; "Where the money goes" lists them last without a bar and chart bars stay at zero. The new-expense form now accepts a decimal comma (`12,50`) like the edit form
+- Recurring expenses: new intervals every 6 months, every 2 years and a custom "every N months" (1–120). Confirming a payment moves the next due date on by that interval. The new-expense form shows the next due date when "Already paid today" is on, and "Coming up" shows the interval
+- Reminders are no longer service-only: the block in the expense form is now "Remind me again" (title defaults to the notes, else the category), "This expense takes care of a reminder" closes an open one, and reminders created from an expense are marked "from an expense"
+- Standalone reminders get the same quick picks (1 year, 2 years, 1 year / 15 000 km, 2 years / 30 000 km, 30 000 km); without a due date or odometer the first one counts from today and the latest known odometer (shown before saving)
+- The + menu (phone) and the sidebar (computer) have a third choice, Reminder: it asks for the car when there are several and opens its reminder form
+- Fix: changing the auto-backup type (WebDAV / local path) no longer fails with an error, and saving keeps the settings of the other type
+
 ## v0.13.0 (2026-12-02)
 
 - Expenses can record the odometer reading (optional, for your records - no distance or consumption is calculated from it). Shown in the expense list and included in the expense CSV export and import

@@ -36,8 +36,9 @@ It's a single self-hosted container (Go + embedded frontend + SQLite) — nothin
 - **Vehicle lifecycle** — mark vehicles as inactive (won't appear in new entries) or hide from stats
 - **Smart fill-up form** — pre-fills last odometer, price, and station (configurable), plus **per-station price memory** (remembers the last price you paid at each saved station; a price you typed yourself is kept). Live hints show the price against your last fill-up and the range the amount gives at your average consumption
 - **Saved stations** — per fuel type, with autocomplete suggestions
-- **Other expenses** — insurance, service, repair, tires, parking, tolls, etc., with an optional odometer reading
-- **Service reminders** — log a service and set the next one every N months and/or N km, whichever comes first; works for services entered afterwards, km-based reminders use the latest odometer
+- **Other expenses** — insurance, service, repair, tires, parking, tolls, purchase, sale etc., with an optional odometer reading. The **categories are editable** (Settings → Expense categories, or "+ New category…" right in the form) and shared by all users. **Negative amounts** are money back, e.g. selling the car: they lower the totals, averages and cost per km
+- **Recurring expenses** — monthly, quarterly, every 6 months, yearly, every 2 years or every N months (custom); confirm a payment and the next due date moves on by that interval
+- **Reminders for anything** — inspection, vignette, tires, oil change…: due by date and/or odometer, repeating every N months and/or N km, whichever comes first. Start one from an expense (it counts from the expense's date and odometer, also when entered afterwards) or add one on its own with quick picks (1 year, 2 years, 1 year / 15 000 km…); without a due date the first one counts from today and the latest odometer
 - **Customizable dashboard** — a grid of cards you arrange yourself: tap the pencil to add, remove and reorder cards, give each a width (¼ to full) and height, rename or hide its title, and set its options. Saved per user. Cards:
   - **Car overview** — one car, with the values you pick (spent, consumption, cost per km, odometer, distance, fill-ups, average price, last fill-up)
   - **Summary** — total, fuel, expenses, distance and fill-ups, with the change against the same period last year
@@ -53,7 +54,8 @@ It's a single self-hosted container (Go + embedded frontend + SQLite) — nothin
 - **Passkeys** — sign in with Face ID / Touch ID / Windows Hello / password manager; name, rename and remove them in Settings
 - **CSV import** — with smart column mapping and auto-guess
 - **CSV export & full backup/restore**, plus scheduled auto-backup to WebDAV/local
-- **Responsive UI** — on phones a bottom tab bar with a + button for a quick fill-up or expense; on computers a sidebar. Manual view toggle
+- **Responsive UI** — on phones a bottom tab bar with a + button for a quick fill-up, expense or reminder; on computers a sidebar with the same buttons. Manual view toggle
+- **Languages** — English, Deutsch, Slovenčina, Čeština or Polski, chosen per user (Settings → Language, or follow the browser). Translations live in `backend/static/lang/<code>.json`; texts without a translation fall back to English. `node tools/i18n-keys.mjs` lists the texts to translate in `en-keys.json`, `--check` reports missing ones
 - **Theme** — light, dark, or auto (follows the OS)
 - **Configurable units & formats** — currency (EUR, USD, GBP, CZK, PLN…), volume (L, gal), distance (km, mi), and date format (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD…)
 - **Single container** — Go backend + embedded frontend, SQLite database

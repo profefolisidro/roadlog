@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"strconv"
+	"strings"
+	"time"
+)
 
 type User struct {
 	ID        uint      `json:"id" gorm:"primaryKey"`
@@ -185,4 +189,27 @@ type BackupConfig struct {
 	Path       string     `json:"path"`       // local path
 	LastRun    *time.Time `json:"lastRun"`
 	LastStatus string     `json:"lastStatus"` // "ok" or error message
+}
+
+// IntervalMonths returns how many months a recurring expense interval spans: the named intervals
+// (monthly, quarterly, halfyearly, yearly, biennial) or a custom "months:N" (1–120). 0 = unknown.
+func IntervalMonths(interval string) int {
+	switch interval {
+	case "monthly":
+		return 1
+	case "quarterly":
+		return 3
+	case "halfyearly":
+		return 6
+	case "yearly":
+		return 12
+	case "biennial":
+		return 24
+	}
+	if strings.HasPrefix(interval, "months:") {
+		if n, err := strconv.Atoi(strings.TrimPrefix(interval, "months:")); err == nil && n >= 1 && n <= 120 {
+			return n
+		}
+	}
+	return 0
 }

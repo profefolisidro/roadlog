@@ -4,6 +4,7 @@ import (
 	"embed"
 	"net/http"
 	"os"
+	"strings"
 	"roadlog/db"
 	"roadlog/handlers"
 
@@ -23,6 +24,11 @@ var faviconData []byte
 //
 //go:embed static/manifest.webmanifest static/sw.js static/icon-192.png static/icon-512.png static/apple-touch-icon.png
 var pwaFS embed.FS
+
+// UI translations: static/lang/<code>.json, English text -> translated text (English is built in)
+//
+//go:embed static/lang/*.json
+var langFS embed.FS
 
 func main() {
 	if os.Getenv("DATA_DIR") == "" {
@@ -56,6 +62,10 @@ func main() {
 		auth.PUT("/dashboard/layout", handlers.PutDashboardLayout)
 		auth.GET("/settings", handlers.GetSettings)
 		auth.PUT("/settings", handlers.UpdateSettings)
+		auth.GET("/settings/categories", handlers.GetExpenseCategories)
+		auth.PUT("/settings/categories", handlers.PutExpenseCategories)
+		auth.GET("/me/language", handlers.GetLanguage)
+		auth.PUT("/me/language", handlers.PutLanguage)
 
 		auth.GET("/users", handlers.ListUsers)
 		auth.POST("/users", handlers.CreateUser)
@@ -165,6 +175,22 @@ func main() {
 			c.Data(http.StatusOK, ct, data)
 		})
 	}
+
+	r.GET("/lang/:file", func(c *gin.Context) {
+		f := c.Param("file")
+		code := strings.TrimSuffix(f, ".json")
+		if f == code || !handlers.SupportedLanguages[code] || code == "en" {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		data, err := langFS.ReadFile("static/lang/" + f)
+		if err != nil {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.Header("Cache-Control", "no-cache")
+		c.Data(http.StatusOK, "application/json; charset=utf-8", data)
+	})
 
 	r.NoRoute(func(c *gin.Context) {
 		data, _ := staticFS.ReadFile("static/index.html")

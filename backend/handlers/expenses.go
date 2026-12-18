@@ -77,15 +77,8 @@ func ConfirmRecurringExpense(c *gin.Context) {
 	}
 	expense := models.Expense{VehicleID: tmpl.VehicleID, Date: time.Now(), Amount: amount, Category: tmpl.Category, Notes: tmpl.Notes, Recurring: false}
 	db.DB.Create(&expense)
-	switch tmpl.Interval {
-	case "monthly":
-		next := tmpl.NextDue.AddDate(0, 1, 0)
-		tmpl.NextDue = &next
-	case "quarterly":
-		next := tmpl.NextDue.AddDate(0, 3, 0)
-		tmpl.NextDue = &next
-	case "yearly":
-		next := tmpl.NextDue.AddDate(1, 0, 0)
+	if n := models.IntervalMonths(tmpl.Interval); n > 0 && tmpl.NextDue != nil {
+		next := tmpl.NextDue.AddDate(0, n, 0)
 		tmpl.NextDue = &next
 	}
 	db.DB.Model(&tmpl).Updates(map[string]interface{}{"next_due": tmpl.NextDue, "notified_at": nil})

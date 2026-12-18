@@ -24,3 +24,12 @@ func TestIsPayment(t *testing.T) {
 		}
 	}
 }
+
+func TestIntervalMonths(t *testing.T) {
+	cases := map[string]int{"monthly": 1, "quarterly": 3, "halfyearly": 6, "yearly": 12, "biennial": 24, "months:18": 18, "months:0": 0, "months:121": 0, "months:x": 0, "": 0, "weekly": 0}
+	for in, want := range cases {
+		if got := IntervalMonths(in); got != want {
+			t.Errorf("IntervalMonths(%q) = %d, want %d", in, got, want)
+		}
+	}
+}
