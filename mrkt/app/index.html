@@ -1770,12 +1770,13 @@ async function loadPreciosHoy(){
   if(!gnc&&!e)return;
   const item=(label,val,unit,sub)=>'<div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-size:.7rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(label)+'</span><span style="font-size:1.12rem;font-weight:700;line-height:1.2;white-space:nowrap">'+esc(val)+' <span style="font-size:.78rem;font-weight:500;color:var(--muted)">'+unit+'</span></span>'+(sub?'<span style="font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(sub)+'</span>':'')+'</div>';
   const gSub=d.hamCrevillente?'':((gnc.rotulo||'')+(gnc.localidad?' · '+gnc.localidad:''));
-  el.innerHTML='<a href="/preciosgnc/" target="_blank" rel="noopener" title="Abrir página de precios GNC" style="display:flex;align-items:center;justify-content:center;width:68px;flex:0 0 68px;background:var(--accent);color:#fff;font-size:2rem;text-decoration:none;line-height:1">⛽</a>'
+  el.innerHTML='<a href="/preciosgnc/" target="_blank" rel="noopener" title="Abrir página de precios GNC" style="display:flex;align-items:stretch;width:100%;text-decoration:none;color:inherit">'
+    +'<span style="display:flex;align-items:center;justify-content:center;width:68px;flex:0 0 68px;background:var(--accent);color:#fff;font-size:2rem;line-height:1">⛽</span>'
     +'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.8rem;padding:.65rem 1rem;flex:1;min-width:0">'
     +(gnc?item(gLabel,gnc.precioTexto,'€/kg',gSub):'')
     +(e?item(eLabel,e.precioTexto,'€/L',e.rotulo||''):'')
-    +'</div>';
-  el.style.cssText='cursor:default;display:flex;align-items:stretch;padding:0;overflow:hidden;margin-bottom:1rem;min-height:64px';
+    +'</div></a>';
+  el.style.cssText='cursor:pointer;display:flex;align-items:stretch;padding:0;overflow:hidden;margin-bottom:1rem;min-height:64px';
 }
 function logout(){token=null;localStorage.removeItem('roadlog_token');state.page='login';render()}
 function openVehicle(id){state.vehicleId=id;state.page='detail';render()}
