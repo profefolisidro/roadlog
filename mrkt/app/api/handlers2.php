@@ -411,10 +411,11 @@ function h_restore(): void
         ]);
     }
     foreach (($data['fillups'] ?? []) as $f) {
-        q_insert('INSERT INTO fillups(id, vehicle_id, date, odometer, fuel_amount, price_per_unit, total_cost, full_tank, missed_previous, station, notes, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', [
+        q_insert('INSERT INTO fillups(id, vehicle_id, date, odometer, fuel_amount, price_per_unit, total_cost, full_tank, missed_previous, fuel_type, station, notes, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)', [
             (int)($f['id'] ?? 0) ?: null, (int)($f['vehicleId'] ?? 0), norm_iso((string)($f['date'] ?? now_iso())),
             fnum($f['odometer'] ?? 0), fnum($f['fuelAmount'] ?? 0), fnum($f['pricePerUnit'] ?? 0), fnum($f['totalCost'] ?? 0),
             ($f['fullTank'] ?? false) ? 1 : 0, ($f['missedPrevious'] ?? false) ? 1 : 0,
+            trim((string)($f['fuelType'] ?? '')),
             (string)($f['station'] ?? ''), (string)($f['notes'] ?? ''), norm_iso((string)($f['createdAt'] ?? now_iso())),
         ]);
     }
