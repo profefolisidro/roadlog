@@ -1015,6 +1015,7 @@ function h_preciosgnc(): void
             'rotulo' => (string)($e['Rótulo'] ?? ''), 'localidad' => (string)($e['Localidad'] ?? ''),
             'direccion' => (string)($e['Dirección'] ?? ''), 'precio' => $p,
             'precioTexto' => (string)($e['PrecioProducto'] ?? ''), 'tipo' => (string)($e['_tipo'] ?? 'GNC'),
+            'ideess' => (string)($e['IDEESS'] ?? ''),
         ];
     }
     usort($gnc, fn($a, $b) => $a['precio'] <=> $b['precio']);
@@ -1028,10 +1029,23 @@ function h_preciosgnc(): void
             'rotulo' => (string)($e['Rótulo'] ?? ''), 'localidad' => (string)($e['Localidad'] ?? ''),
             'direccion' => (string)($e['Dirección'] ?? ''), 'precio' => $p,
             'precioTexto' => (string)($e['PrecioProducto'] ?? ''),
+            'municipio' => (string)($e['Municipio'] ?? ''), 'idMunicipio' => (string)($e['IDMunicipio'] ?? ''),
+            'ideess' => (string)($e['IDEESS'] ?? ''),
         ];
     }
     usort($g95, fn($a, $b) => $a['precio'] <=> $b['precio']);
     $min = $g95[0] ?? null;
+    // Gasolina 95 más barata del municipio de Elche (Elche/Elx, IDMunicipio 203)
+    $elche = null;
+    foreach ($g95 as $g) {
+        $esElche = $g['idMunicipio'] === '203'
+            || str_contains(mb_strtoupper($g['localidad']), 'ELCHE')
+            || str_contains(mb_strtoupper($g['municipio']), 'ELCHE');
+        if ($esElche) {
+            $elche = $g;
+            break;
+        }
+    }
     // HAM Crevillente: primera entrada GNC de HAM en Crevillent (o None)
     $ham = null;
     foreach ($gnc as $g) {
@@ -1041,14 +1055,20 @@ function h_preciosgnc(): void
             break;
         }
     }
+    $pick = fn(?array $x): ?array => $x ? [
+        'precio' => $x['precio'], 'precioTexto' => $x['precioTexto'], 'localidad' => $x['localidad'],
+        'rotulo' => $x['rotulo'], 'direccion' => $x['direccion'],
+        'ideess' => $x['ideess'] ?? '',
+    ] : null;
     out([
         'ok' => (bool)($d['ok'] ?? false),
         'generado' => $d['generado'] ?? null,
         'datosActualizados' => $d['datos_actualizados'] ?? null,
         'fuentes' => $d['fuentes'] ?? [],
         'gnc' => $gnc,
-        'hamCrevillente' => $ham,
-        'gasolina95Min' => $min ? ['precio' => $min['precio'], 'precioTexto' => $min['precioTexto'], 'localidad' => $min['localidad'], 'rotulo' => $min['rotulo']] : null,
+        'hamCrevillente' => $pick($ham),
+        'gasolina95Min' => $pick($min),
+        'gasolina95Elche' => $pick($elche),
         'gasolina95' => array_slice($g95, 0, 60),
     ]);
 }

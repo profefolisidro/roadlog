@@ -1244,7 +1244,7 @@ async function render(pushState=true){
     })():'<p class="empty">'+t('No data for this period.')+'</p>'}
     </div>
 `;
-    app.innerHTML=`${navBar('dashboard')}<div id="precios-hoy" class="card" style="cursor:default;padding:.7rem 1rem;font-size:.9rem;display:none;margin-bottom:1rem"></div><div class="header"><h1>${t('Dashboard')}</h1>
+    app.innerHTML=`${navBar('dashboard')}<div id="precios-hoy" class="card" style="cursor:default;display:none;margin-bottom:1rem;padding:0;overflow:hidden"></div><div class="header"><h1>${t('Dashboard')}</h1>
       <div style="display:flex;gap:.4rem;align-items:center">
       <button class="icon-btn${state.dashEdit?' on':''}" title="${esc(state.dashEdit?t('Done'):t('Edit dashboard'))}" onclick="toggleDashEdit()">${state.dashEdit?'✓':icon('edit')}</button>
       <div class="cog-wrap${state.openMenu==='period'?' open':''}">
@@ -1763,13 +1763,19 @@ async function loadPreciosHintFillup(fuelType){
 async function loadPreciosHoy(){
   const el=document.getElementById('precios-hoy');if(!el)return;
   const d=await cargarPreciosGNC();if(!d)return;
-  const partes=[];
-  if(d.hamCrevillente){partes.push('⛽ GNC HAM Crevillente: <strong>'+esc(d.hamCrevillente.precioTexto)+' €/kg</strong>');}
-  else if((d.gnc||[]).length){const b=d.gnc[0];partes.push('⛽ GNC más barato: <strong>'+esc(b.precioTexto)+' €/kg</strong> ('+esc(b.rotulo)+', '+esc(b.localidad)+')');}
-  if(d.gasolina95Min){partes.push('Gasolina 95 mín.: <strong>'+esc(d.gasolina95Min.precioTexto)+' €/L</strong>');}
-  if(!partes.length)return;
-  el.innerHTML=partes.join(' · ')+' · <a href="/preciosgnc/" target="_blank" style="color:var(--accent);text-decoration:underline">ver panel de precios →</a>';
-  el.style.display='';
+  const gnc=d.hamCrevillente||((d.gnc||[])[0]||null);
+  const gLabel=d.hamCrevillente?'GNC · HAM Crevillente':'GNC · más barato';
+  const e=d.gasolina95Elche||d.gasolina95Min||null;
+  const eLabel=d.gasolina95Elche?'Gasolina 95 · Elche':'Gasolina 95 · mín. provincia';
+  if(!gnc&&!e)return;
+  const item=(label,val,unit,sub)=>'<div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-size:.7rem;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(label)+'</span><span style="font-size:1.12rem;font-weight:700;line-height:1.2;white-space:nowrap">'+esc(val)+' <span style="font-size:.78rem;font-weight:500;color:var(--muted)">'+unit+'</span></span>'+(sub?'<span style="font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(sub)+'</span>':'')+'</div>';
+  const gSub=d.hamCrevillente?'':((gnc.rotulo||'')+(gnc.localidad?' · '+gnc.localidad:''));
+  el.innerHTML='<a href="/preciosgnc/" target="_blank" rel="noopener" title="Abrir página de precios GNC" style="display:flex;align-items:center;justify-content:center;width:68px;flex:0 0 68px;background:var(--accent);color:#fff;font-size:2rem;text-decoration:none;line-height:1">⛽</a>'
+    +'<div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.8rem;padding:.65rem 1rem;flex:1;min-width:0">'
+    +(gnc?item(gLabel,gnc.precioTexto,'€/kg',gSub):'')
+    +(e?item(eLabel,e.precioTexto,'€/L',e.rotulo||''):'')
+    +'</div>';
+  el.style.cssText='cursor:default;display:flex;align-items:stretch;padding:0;overflow:hidden;margin-bottom:1rem;min-height:64px';
 }
 function logout(){token=null;localStorage.removeItem('roadlog_token');state.page='login';render()}
 function openVehicle(id){state.vehicleId=id;state.page='detail';render()}
