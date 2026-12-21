@@ -66,13 +66,17 @@ def main():
             "    loadDueSoon();loadDashExtras(range);\n",
             "    loadDueSoon();loadDashExtras(range);loadPreciosHoy();\n")
 
-    # 6) Formulario de repostaje: ayuda de precio con preciosGNC
+    # 6) Formulario de repostaje: ayuda de precio con preciosGNC + botón CERCA DE MÍ
     s = rep(s,
             "    <div class=\"calc-hints\" id=\"calc-hints\"></div>\n",
             "    <div class=\"calc-hints\" id=\"calc-hints\"></div>\n    <div id=\"precios-gnc-hint\" class=\"prefill-hint\" style=\"display:none;margin:-.4rem 0 .8rem 0;font-style:normal\"></div>\n")
     s = rep(s,
             "    renderAttGrid('att-grid',null,null);calcTotal();\n",
             "    renderAttGrid('att-grid',null,null);calcTotal();loadPreciosHintFillup(vehicle.fuelType);\n")
+    s = rep(s,
+            "    <div class=\"form-group\"><label>${t('Total cost')}</label>",
+            "    ${vehicle.fuelType==='Electric'?'':'<div id=\"gaso-cerca-wrap\" style=\"margin:-.4rem 0 .9rem 0\"><button type=\"button\" class=\"btn btn-sm\" id=\"gaso-cerca-btn\" data-fuel=\"'+vehicle.fuelType+'\" onclick=\"gasoCercaDeMi()\" style=\"background:var(--accent);color:#fff\">📍 CERCA DE MÍ</button><div id=\"gaso-cerca\" style=\"display:none;margin-top:.6rem\"></div></div>'}\n"
+            "    <div class=\"form-group\"><label>${t('Total cost')}</label>", 1)
 
     # 7) Funciones JS de integración con preciosGNC
     pgnc_js = r"""// ─── preciosGNC: precios de carburantes de Alicante (panel /preciosgnc/) ───
@@ -128,6 +132,125 @@ async function loadPreciosHoy(){
     +'</div></a>';
   el.style.cssText='cursor:pointer;display:flex;align-items:stretch;padding:0;overflow:hidden;margin-bottom:1rem;min-height:64px';
 }
+// ─── Gasolineras cercanas (API del Ministerio; provincia de Alicante) ───
+let _gasoCerca=null,_gasoUltimaUbi=null,_gasoUltimoFuel='';
+function gasoFuelActual(){
+  const bf=document.getElementById('f_fuel_type');
+  if(bf&&bf.value)return bf.value==='CNG'?'CNG':'Petrol';
+  const ph=document.getElementById('f_phev_type');
+  if(ph&&ph.value==='electric')return '';
+  const btn=document.getElementById('gaso-cerca-btn');
+  const ft=btn?btn.dataset.fuel:'';
+  if(ft==='Bifuel')return 'CNG';
+  if(ft==='Hybrid'||ft==='Plugin Hybrid')return 'Petrol';
+  return ft||'Petrol';
+}
+function gasoUnidad(){return gasoFuelActual()==='CNG'?'kg':(volUnit||'L');}
+function gasoDistancia(km){
+  if(km<1)return Math.round(km*1000)+' m';
+  return (Math.round(km*10)/10).toFixed(1).replace('.',',')+' km';
+}
+function gasoNombre(g){
+  const rot=(g.rotulo||'').trim();
+  const mun=(g.municipio||g.localidad||'').trim();
+  return (rot?rot+' ':'')+(mun||g.direccion||('Gasolinera '+g.ideess));
+}
+function gasoFuelLabel(f){return f==='CNG'?'GNC':f==='Diesel'?'Diésel':f==='LPG'?'GLP':'Gasolina 95';}
+function gasoCercaDeMi(){
+  const box=document.getElementById('gaso-cerca'),btn=document.getElementById('gaso-cerca-btn');
+  if(!box||!btn)return;
+  const fuel=gasoFuelActual();
+  if(!fuel){box.style.display='';box.innerHTML='<div class="gaso-nota">Modo eléctrico: no hay precio de carburante que cargar.</div>';return;}
+  if(!navigator.geolocation){box.style.display='';box.innerHTML='<div class="gaso-nota">Este navegador no permite geolocalización.</div>';return;}
+  btn.disabled=true;btn.textContent='📍 Localizando…';
+  box.style.display='';box.innerHTML='<div class="gaso-nota">Obteniendo tu ubicación…</div>';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    _gasoUltimaUbi={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    await gasoBuscarCercanas(fuel);
+  },err=>{
+    btn.disabled=false;btn.textContent='📍 CERCA DE MÍ';
+    const msg=(err&&err.code===1)?'Permiso de ubicación denegado. Actívalo en el navegador para buscar gasolineras cercanas.':'No se pudo obtener la ubicación ('+((err&&err.message)||'error')+').';
+    box.innerHTML='<div class="gaso-nota">'+esc(msg)+'</div>';
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+async function gasoBuscarCercanas(fuel){
+  const box=document.getElementById('gaso-cerca'),btn=document.getElementById('gaso-cerca-btn');
+  try{
+    if(!_gasoUltimaUbi)return;
+    const d=await api(`/gasolineras/cercanas?lat=${_gasoUltimaUbi.lat}&lon=${_gasoUltimaUbi.lon}&fuel=${encodeURIComponent(fuel)}&limit=8`);
+    _gasoCerca=d;_gasoUltimoFuel=fuel;
+    gasoPintarCercanas();
+  }catch(e){
+    if(box)box.innerHTML='<div class="gaso-nota">No se pudieron cargar las gasolineras: '+esc(e.message||e)+'</div>';
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='📍 CERCA DE MÍ';}
+  }
+}
+function gasoPintarCercanas(){
+  const box=document.getElementById('gaso-cerca');if(!box||!_gasoCerca)return;
+  const d=_gasoCerca,est=d.estaciones||[],u=gasoUnidad();
+  let html='<div class="gaso-head"><span>'+est.length+' más cercanas'+(d.total!=null?' de '+d.total:'')+' · '+esc(gasoFuelLabel(d.fuel))+'</span>'+(d.fecha?'<span class="gaso-fecha">Ministerio · '+esc(String(d.fecha))+'</span>':'')+'</div>';
+  if(!est.length){html+='<div class="gaso-nota">No hay gasolineras con '+esc(gasoFuelLabel(d.fuel))+' en la provincia.</div>';}
+  else{
+    html+='<div class="gaso-list">'+est.map((g,i)=>{
+      const p=(g.precio!=null?g.precioTexto:'—')+' €/'+u;
+      return '<button type="button" class="gaso-item" data-i="'+i+'" onclick="gasoElegir('+i+')">'
+        +'<span class="gaso-dist">'+esc(gasoDistancia(g.distancia))+'</span>'
+        +'<span class="gaso-info"><strong>'+esc(gasoNombre(g))+'</strong><small>'+esc(g.direccion||'')+(g.localidad?' · '+esc(g.localidad):'')+'</small></span>'
+        +'<span class="gaso-precio">'+esc(p)+'</span></button>';
+    }).join('')+'</div>';
+  }
+  html+='<div class="gaso-foot"><button type="button" class="gaso-link" onclick="gasoActualizarDatos()">↻ Actualizar precios del Ministerio</button><span id="gaso-sel-estado"></span></div>';
+  box.innerHTML=html;
+  box.style.display='';
+}
+function gasoElegir(i){
+  const g=_gasoCerca&&(_gasoCerca.estaciones||[])[i];if(!g)return;
+  const name=gasoNombre(g);
+  const st=document.getElementById('f_station');if(st)st.value=name;
+  const pr=document.getElementById('f_price');
+  if(pr&&g.precio!=null){pr.value=String(g.precioTexto||g.precio).replace('.',',');pr.dataset.manual='1';if(typeof calcTotal==='function')calcTotal();}
+  const box=document.getElementById('gaso-cerca');
+  if(box)box.querySelectorAll('.gaso-item').forEach(el=>el.classList.toggle('sel',+el.dataset.i===i));
+  gasoAsegurarEstacion(name,g);
+}
+async function gasoAsegurarEstacion(name,g){
+  const estado=()=>document.getElementById('gaso-sel-estado');
+  try{
+    const v=await api(`/vehicles/${state.vehicleId}`);if(!v)return;
+    if(!stationsLoaded||!stationsList){stationsList=await api(`/stations?fuelType=${encodeURIComponent(v.fuelType)}`)||[];stationsLoaded=true;}
+    let ex=stationsList.find(s=>(s.name||'').toLowerCase()===name.toLowerCase());
+    // También reconocemos una estación ya guardada si su nombre lleva el IDEESS (p. ej. «Ham Crevillente 14864»).
+    if(!ex&&g&&g.ideess)ex=stationsList.find(s=>String(s.name||'').includes(String(g.ideess)));
+    if(ex){
+      const st=document.getElementById('f_station');if(st)st.value=ex.name;
+      if(estado())estado().textContent='✓ '+ex.name+' ya estaba en tus gasolineras';
+      return;
+    }
+    const saved=await api('/stations',{method:'POST',body:JSON.stringify({name:name,fuelType:v.fuelType})});
+    stationsList.push(saved);
+    if(estado())estado().textContent='✓ '+name+' añadida a tus gasolineras';
+  }catch(e){
+    if(estado())estado().textContent='No se pudo guardar la gasolinera: '+(e.message||e);
+  }
+}
+async function gasoActualizarDatos(){
+  const box=document.getElementById('gaso-cerca');if(!box)return;
+  const est=box.querySelector('#gaso-sel-estado');
+  if(est)est.textContent='Actualizando desde el Ministerio…';
+  try{
+    const r=await api('/gasolineras/actualizar',{method:'POST'});
+    if(r&&r.ok)await gasoBuscarCercanas(_gasoUltimoFuel||gasoFuelActual());
+  }catch(e){
+    if(est)est.textContent='No se pudo actualizar: '+(e.message||e);
+  }
+}
+function gasoRefrescarSiAbierta(){
+  const box=document.getElementById('gaso-cerca');
+  if(!box||box.style.display==='none'||!_gasoUltimaUbi)return;
+  const f=gasoFuelActual();
+  if(f&&f!==_gasoUltimoFuel)gasoBuscarCercanas(f);
+}
 function logout(){"""
     s = rep(s, "function logout(){", pgnc_js)
 
@@ -161,7 +284,7 @@ function setBifuelFuel(type,initial){
     if(!pr.dataset.manual||initial){const l=(state.fuCtx&&state.fuCtx.fillups||[]).filter(f=>f.pricePerUnit>0&&fillFuel(f,{fuelType:'Bifuel'})===type);pr.value=l.length?l[0].pricePerUnit:'';}}
   const fb=document.getElementById('f_full_btn');if(fb){const lab=fb.closest('.form-group')?fb.closest('.form-group').querySelector('label'):null;if(lab)lab.textContent=u.fullLabel;}
   if(state.fuCtx)bfCtx(type);
-  if(!initial){if(typeof calcTotal==='function')calcTotal();if(typeof loadPreciosHintFillup==='function')loadPreciosHintFillup(type);}
+  if(!initial){if(typeof calcTotal==='function')calcTotal();if(typeof loadPreciosHintFillup==='function')loadPreciosHintFillup(type);if(typeof gasoRefrescarSiAbierta==='function')gasoRefrescarSiAbierta();}
 }
 function efFuelChange(){
   const sel=document.getElementById('ef_fuel_type');if(!sel)return;
@@ -357,7 +480,23 @@ function efFuelChange(){
   .stats{grid-template-columns:1fr}
 }
 """
-    s = rep(s, "</style>\n</head>", mobile_css + "</style>\n</head>", 1)
+    gaso_css = """
+/* ===== Gasolineras cercanas (formulario de repostaje) ===== */
+.gaso-list{display:flex;flex-direction:column;gap:.4rem}
+.gaso-item{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.55rem .65rem;border:1px solid var(--border);border-radius:.6rem;background:var(--bg);color:var(--text);cursor:pointer;font:inherit}
+.gaso-item:hover{border-color:var(--accent)}
+.gaso-item.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gaso-dist{flex:0 0 3.4rem;font-weight:700;font-size:.82rem;color:var(--accent)}
+.gaso-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.gaso-info strong{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gaso-info small{font-size:.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gaso-precio{flex:0 0 auto;font-weight:700;font-size:.95rem;white-space:nowrap}
+.gaso-head{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.75rem;color:var(--muted);margin-bottom:.35rem}
+.gaso-nota{font-size:.8rem;color:var(--muted);padding:.35rem 0}
+.gaso-foot{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.45rem;font-size:.75rem;color:var(--muted)}
+.gaso-link{background:none;border:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
+"""
+    s = rep(s, "</style>\n</head>", gaso_css + mobile_css + "</style>\n</head>", 1)
 
     open(DST, "w", encoding="utf-8").write(s)
     print(f"escrito {DST} ({len(s)} bytes)")

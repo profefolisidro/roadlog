@@ -153,6 +153,36 @@ CREATE TABLE IF NOT EXISTS stations (
   name TEXT NOT NULL DEFAULT '',
   fuel_type TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS gasolineras (
+  ideess TEXT PRIMARY KEY,
+  rotulo TEXT NOT NULL DEFAULT '',
+  direccion TEXT NOT NULL DEFAULT '',
+  localidad TEXT NOT NULL DEFAULT '',
+  municipio TEXT NOT NULL DEFAULT '',
+  cp TEXT NOT NULL DEFAULT '',
+  lat REAL NOT NULL DEFAULT 0,
+  lon REAL NOT NULL DEFAULT 0,
+  horario TEXT NOT NULL DEFAULT '',
+  margen TEXT NOT NULL DEFAULT '',
+  tipo_venta TEXT NOT NULL DEFAULT '',
+  id_municipio TEXT NOT NULL DEFAULT '',
+  g95 REAL NULL,
+  g98 REAL NULL,
+  diesel_a REAL NULL,
+  diesel_premium REAL NULL,
+  diesel_b REAL NULL,
+  diesel_renovable REAL NULL,
+  glp REAL NULL,
+  gnc REAL NULL,
+  biognc REAL NULL,
+  gnl REAL NULL,
+  fecha TEXT NOT NULL DEFAULT '',
+  actualizado TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS gasolineras_meta (
+  "key" TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS vehicle_evccs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   vehicle_id INTEGER NOT NULL,

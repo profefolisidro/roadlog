@@ -24,6 +24,7 @@ function fail(string $msg, int $status = 400): void
 require __DIR__ . '/lib.php';
 require __DIR__ . '/handlers.php';
 require __DIR__ . '/handlers2.php';
+require __DIR__ . '/gasolineras.php';
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
@@ -150,6 +151,8 @@ $routes = [
     ['DELETE', '#^/passkeys/(\d+)$#', fn($m, $uid) => h_passkeys_stub()],
 
     ['GET', '#^/preciosgnc$#', fn($m, $uid) => h_preciosgnc()],
+    ['GET', '#^/gasolineras/cercanas$#', fn($m, $uid) => h_gasolineras_cercanas()],
+    ['POST', '#^/gasolineras/actualizar$#', fn($m, $uid) => h_gasolineras_actualizar()],
 ];
 
 try {
