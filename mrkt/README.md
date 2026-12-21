@@ -25,6 +25,12 @@ al panel de carburantes <https://mrkt.alwaysdata.net/preciosgnc/>.
 
 ## Cambios sobre Roadlog
 
+- **Móvil con texto 1,5× más grande (presbicia)**: en pantallas ≤899px (el mismo
+  corte que el modo móvil automático) la raíz pasa de 16px a 24px, de modo que
+  todo el CSS definido en `rem`/`em` crece un 50 %; los controles, recorridos,
+  alturas de gráficas y tablas que estaban en `px` se ajustan en la misma
+  proporción. Por debajo de 384px las cifras de la ficha del vehículo pasan a
+  una columna. Lo genera `build-front.py` (bloque 9) sobre `index.html`.
 - **Frontend en español por defecto**: `LANGS` incluye `es` primero y `pickLang()`
   cae en `es` si el idioma del navegador no está soportado.
 - **Backend en PHP**: mismos endpoints y mismas formas JSON que el Go

@@ -266,6 +266,99 @@ function efFuelChange(){
             "history.pushState({page:state.page,vehicleId:state.vehicleId},'',BASE)", 1)
     s = rep(s, "navigator.serviceWorker.register('/sw.js')", "navigator.serviceWorker.register(BASE+'sw.js')", 1)
 
+    # 9) Móvil: texto 1,5× más grande (presbicia +1,50)
+    #    Bajo 900px (el mismo corte que el cambio automático a modo móvil) la raíz
+    #    pasa de 16px a 24px: todo lo definido en rem/em crece un 50 %. Los
+    #    controles y alturas que estaban en px se ajustan para que acompañen.
+    mobile_css = """
+/* ===== Móvil: texto 1,5× más grande (presbicia +1,50) ===== */
+@media (max-width:899px){
+  html{font-size:24px}
+  body{font-size:1rem}
+  .container{padding:.8rem}
+  input::placeholder,textarea::placeholder{font-size:.7em}
+  .unit-input input{padding-right:3rem}
+  div[style*="justify-content:space-between"],div[style*="display:flex"][style*="gap:.5rem"]{flex-wrap:wrap}
+  /* barra superior */
+  .nav{gap:.25rem}
+  .nav-brand{font-size:1rem;gap:.4rem}
+  .nav-brand img{width:1.5rem;height:1.5rem}
+  .nav-actions{gap:.25rem}
+  .icon-btn,.nav .icon-btn{width:1.85rem;height:1.85rem}
+  /* barra inferior */
+  .tabbar{padding:.3rem .25rem calc(.3rem + env(safe-area-inset-bottom))}
+  .tab{font-size:.7rem}
+  .tab .ic{width:1.35rem;height:1.35rem}
+  .tab-add{width:3.1rem;height:3.1rem;margin:-1.85rem .15rem .1rem}
+  .tab-add .ic{width:1.6rem;height:1.6rem}
+  /* cabeceras y filas con botones */
+  .header{flex-wrap:wrap}
+  .actions{flex-wrap:wrap}
+  .actions .btn{padding-left:.7rem;padding-right:.7rem}
+  .page-title{align-items:center}
+  .page-title h1,.page-title h2{white-space:normal;overflow:visible;line-height:1.2;font-size:1.15rem}
+  .setting-row{flex-wrap:wrap;gap:.35rem .6rem}
+  .setting-row select{max-width:100%}
+  /* tarjetas, listas e iconos */
+  .summary .mini .m{min-width:3.5rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat-card{min-width:0;gap:.4rem;padding:.5rem .55rem}
+  .stat-card>div{min-width:0}
+  .stat-card .sic{width:1.75rem;height:1.75rem;border-radius:.45rem}
+  .stat-card .value{font-size:1rem}
+  .stat-card .label{font-size:.68rem;line-height:1.35;overflow-wrap:break-word}
+  .list-ic{width:2.35rem;height:2.35rem}
+  .mini-row .list-ic{width:2.1rem;height:2.1rem}
+  .hist-row{padding:.55rem .6rem;gap:.5rem}
+  .hist-row .list-ic{width:2rem;height:2rem}
+  .sheet-opt .sic{width:2.4rem;height:2.4rem}
+  .wtools .icon-btn{width:2rem;height:2rem}
+  .auth-logo img{width:4rem;height:4rem}
+  .car-card .kv{grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr))}
+  /* interruptores */
+  .toggle{width:2.75rem;height:1.5rem;flex-shrink:0}
+  .toggle::after{width:1.1rem;height:1.1rem}
+  .toggle.on::after{transform:translateX(1.25rem)}
+  /* gráficas */
+  .bar-group{height:9.5rem}
+  .line-chart{height:7.5rem;margin-left:2.5rem}
+  .vbar-chart{height:9rem}
+  .widget.h-s .wbody{height:11rem}
+  .widget.h-m .wbody{height:17rem}
+  .widget.h-l .wbody{height:25rem}
+  .month-col{min-width:3rem}
+  .gbar{max-width:1.5rem}
+  .gbar-val,.gbar-val.h{font-size:.68rem}
+  .col-val{font-size:.7rem}
+  .month-lbl{font-size:.7rem}
+  .cog-label,.vbar-labels span,.filter-bar .fgrp>label,.car-card .kv span{font-size:.7rem}
+  .chart-row .chart-label{width:5.6rem}
+  .chart-row .chart-val{width:3.4rem}
+  .chart-row .chart-bar{height:1.25rem}
+  .cat-row{grid-template-columns:5rem 1fr auto;gap:.4rem}
+  .monthly-bar .month-label{width:2.8rem}
+  .monthly-bar .month-value{width:4rem}
+  /* formularios */
+  .form-group input,.form-group select{min-height:2.25rem}
+  input[type="date"],input[type="datetime-local"]{font-size:.82rem}
+  .form-group input[type="date"],.form-group input[type="datetime-local"]{font-size:.82rem}
+  /* desplegables, tablas y adjuntos */
+  .dropdown-menu{max-height:11rem}
+  .cog-menu{min-width:12rem!important;max-height:18rem!important}
+  .chk-list{grid-template-columns:1fr}
+  .att{width:5.2rem;height:5.2rem}
+  .form-group label.att{display:flex}
+  .att.add{flex-direction:column;align-items:center;justify-content:center;gap:.35rem;line-height:1.2}
+  .att.add .ic{width:1.6rem;height:1.6rem}
+  .att .x{width:1.5rem;height:1.5rem;line-height:1.5rem}
+}
+/* Pantallas muy estrechas (≤383px): las cifras de la ficha pasan a una columna */
+@media (max-width:383px){
+  .stats{grid-template-columns:1fr}
+}
+"""
+    s = rep(s, "</style>\n</head>", mobile_css + "</style>\n</head>", 1)
+
     open(DST, "w", encoding="utf-8").write(s)
     print(f"escrito {DST} ({len(s)} bytes)")
 
